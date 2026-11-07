@@ -29,9 +29,6 @@ const schema = z
     PAYSTACK_PUBLIC_KEY: z.string().optional(),
     PAYSTACK_BASE_URL: z.url().default("https://api.paystack.co"),
 
-    /** Show the labelled demo homes on the homepage and search. Turn "off" once real listings are live. */
-    DEMO_LISTINGS: z.enum(["on", "off"]).default("on"),
-
     STORAGE_DRIVER: z.enum(["cloudinary", "local"]).default("local"),
     /** Development only. Defaults outside the project so the dev file watcher ignores uploads. */
     LOCAL_STORAGE_DIR: z.string().optional(),

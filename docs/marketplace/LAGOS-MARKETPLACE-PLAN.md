@@ -16,7 +16,6 @@
 | Admin | moderation queue (approve / request changes / remove / clear flags), verification queue, reports, audit log | dashboard by status/LGA/category/price, listing detail with checks and audit trail, edit, suspend, archive, feature |
 | Data quality | duplicate-photo flag, scam heuristics, report flow | reconfirmation every 14 days with automatic expiry, duplicate-property detection, honest "not provided" display |
 | Homepage | "Newly listed" with honest empty state | curated sections (featured, recent, verified, affordable, student, shared, by neighbourhood), each shown only when genuine records exist |
-| Demo | none | separate `/demo` area from a static file, every record labelled DEMO, never read from or written to the database |
 
 Production data: 0 listings at the time of this change, so new fields need no data migration beyond index sync and the neighbourhood seed.
 
@@ -28,14 +27,13 @@ Production data: 0 listings at the time of this change, so new fields need no da
 - Imports never set a verification status; any "verification" column is kept as a note on the source.
 - Imported image references are kept as notes. Photos must be uploaded to Homebase storage by the landlord, partner or an admin; Homebase never downloads photos from other websites.
 - A published listing must be reconfirmed (price and availability) every 14 days; a reminder goes out at day 10 and it expires from search at day 14.
-- Demo records live only in `src/lib/demo-data.ts`, render only under `/demo`, carry a DEMO label on every card and page, and are `noindex`.
 
 ## Build order
 
 1. Vocabulary and maths: categories, amenities, photo types, Lagos LGAs, verification derivation, quarterly/negotiable pricing.
 2. Models: listing fields, `Neighbourhood`, `ListingImportBatch`, partner profile on users.
 3. Services: listing input/derivation, confirmation and expiry, admin entry/edit/checks/status, import (CSV and XLSX, dry run then commit), locations, partners, homepage sections, similar listings.
-4. API routes and pages: landlord form and manager, detail page, search filters and map, homepage, admin dashboard/detail/new/import/locations/partners, partner import, demo.
+4. API routes and pages: landlord form and manager, detail page, search filters and map, homepage, admin dashboard/detail/new/import/locations/partners, partner import.
 5. Migration (index sync, neighbourhood seed), unit/integration/e2e tests, docs.
 
 ## What was built (and how to use it)
@@ -52,7 +50,6 @@ Production data: 0 listings at the time of this change, so new fields need no da
 | Admins | Admin → Partners | Approve, decline or revoke partners |
 | Everyone | /homes | LGA and neighbourhood filters, student-friendly, verified (all checks), recently updated sort, list/map toggle |
 | Everyone | /homes/[id] | Full-screen gallery with photo-type filter, property details with "Not stated" where missing, grouped amenities, itemised upfront cost, confirmation date, the three checks with dates, share, similar homes |
-| Pitches | /demo (Admin → Demo mode) | Fictional, illustrated records with a DEMO banner and labels; switch back to live data from the banner |
 
 Permissions: listing management, import and locations need `moderation`; ownership and inspection checks and partner decisions need `verification`; a contact check can be recorded with either.
 

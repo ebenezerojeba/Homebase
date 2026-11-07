@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import path from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { LAGOS_LGAS, LAGOS_NEIGHBOURHOODS, lgaFromText } from "@/lib/lagos";
@@ -16,7 +14,6 @@ import {
   listingFingerprint,
 } from "@/lib/marketplace";
 import { annualRentKobo, moveInBreakdown } from "@/lib/pricing";
-import { DEMO_LISTINGS } from "@/lib/demo-data";
 import { excelSerialToISO, parseCsv, parseXlsx, readSpreadsheet } from "@/server/import/spreadsheet";
 import { importTemplateCsv, mapImportRow } from "@/server/services/listing-import";
 
@@ -217,31 +214,5 @@ describe("spreadsheet import parsing", () => {
     const lines = importTemplateCsv().trim().split(/\r\n/);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("landlord_email");
-  });
-});
-
-describe("demo mode isolation", () => {
-  it("labels demo records with non-database ids and uses illustrations", () => {
-    expect(DEMO_LISTINGS.length).toBeGreaterThan(0);
-    for (const d of DEMO_LISTINGS) {
-      expect(d.card.id).toMatch(/^demo-/);
-      expect(d.card.id).not.toMatch(/^[a-f0-9]{24}$/);
-      expect(d.description).toMatch(/^Demo record/);
-      for (const img of d.images) expect(decodeURIComponent(img.url)).toContain("DEMO · ILLUSTRATION");
-    }
-  });
-
-  it("is never imported by server or database code (pages only)", () => {
-    const root = path.resolve(__dirname, "../../src/server");
-    const offenders: string[] = [];
-    const walk = (dir: string) => {
-      for (const f of readdirSync(dir)) {
-        const p = path.join(dir, f);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(ts|tsx)$/.test(f) && /demo-data|demo-mode/.test(readFileSync(p, "utf8"))) offenders.push(p);
-      }
-    };
-    walk(root);
-    expect(offenders).toEqual([]);
   });
 });

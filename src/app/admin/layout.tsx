@@ -21,7 +21,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/users", label: "Users", icon: "tenants", primary: true },
     { href: "/admin/data-requests", label: "Data requests", icon: "documents" },
     { href: "/admin/audit", label: "Audit log", icon: "record", primary: true },
-    { href: "/demo", label: "Demo mode (fictional)", icon: "search" },
   ];
   return (
     <AppShell nav={nav} root="/admin" user={{ name: actor.name, roleLabel: "Platform admin" }}>

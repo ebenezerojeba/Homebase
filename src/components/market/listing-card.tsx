@@ -33,11 +33,8 @@ export function VerificationPill({ level, className }: { level: string; classNam
   );
 }
 
-export function ListingCard({ item, canSave, hrefBase = "/homes", demo: demoProp = false }: { item: Card; canSave?: boolean; hrefBase?: string; demo?: boolean }) {
-  // Demo homes always open their own /demo page and are always labelled, wherever they're shown.
-  const demo = demoProp || item.id.startsWith("demo-");
-  if (demo) hrefBase = "/demo/homes";
-  const confirmed = demo ? "Example home for demonstration" : confirmedLabel(item.lastConfirmedAt);
+export function ListingCard({ item, canSave, hrefBase = "/homes" }: { item: Card; canSave?: boolean; hrefBase?: string }) {
+  const confirmed = confirmedLabel(item.lastConfirmedAt);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-cream-300 bg-white shadow-card transition-shadow hover:shadow-pop">
       <Link href={`${hrefBase}/${item.id}`} className="flex flex-1 flex-col focus-visible:outline-offset-[-2px]">
@@ -54,7 +51,6 @@ export function ListingCard({ item, canSave, hrefBase = "/homes", demo: demoProp
             </div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {demo ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink-900">Demo</span> : null}
             {item.featured ? <span className="inline-flex items-center gap-1 rounded-full bg-ink-900/85 px-2 py-0.5 text-[11px] font-bold text-white"><Star className="size-3" aria-hidden /> Featured</span> : null}
             {item.noAgencyFee ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink-900">No agency fee</span> : null}
             <VerificationPill level={item.verification} />
@@ -89,7 +85,7 @@ export function ListingCard({ item, canSave, hrefBase = "/homes", demo: demoProp
           <p className="mt-auto pt-1 text-xs text-ink-400">{confirmed ?? relativeDate(item.publishedAt)}</p>
         </div>
       </Link>
-      {canSave && !demo ? (
+      {canSave ? (
         <div className="absolute right-3 top-3">
           <SaveButton listingId={item.id} initial={Boolean(item.saved)} compact />
         </div>
@@ -98,10 +94,10 @@ export function ListingCard({ item, canSave, hrefBase = "/homes", demo: demoProp
   );
 }
 
-export function ListingGrid({ items, canSave, hrefBase, demo }: { items: Card[]; canSave?: boolean; hrefBase?: string; demo?: boolean }) {
+export function ListingGrid({ items, canSave, hrefBase }: { items: Card[]; canSave?: boolean; hrefBase?: string }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((i) => <ListingCard key={i.id} item={i} canSave={canSave} hrefBase={hrefBase} demo={demo} />)}
+      {items.map((i) => <ListingCard key={i.id} item={i} canSave={canSave} hrefBase={hrefBase} />)}
     </div>
   );
 }

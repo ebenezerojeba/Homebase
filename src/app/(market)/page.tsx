@@ -8,7 +8,6 @@ import { CATEGORY_LABELS, LISTING_CATEGORIES } from "@/lib/marketplace";
 import { LAUNCH_AREA_LABEL, LAUNCH_STATES } from "@/lib/launch";
 import { getActor } from "@/server/auth/current";
 import { homepageSections, type ListingCard } from "@/server/services/listings";
-import { demoCards } from "@/lib/demo-mode";
 import { filterOptions } from "@/server/services/market-ui";
 
 export const metadata: Metadata = {
@@ -35,7 +34,6 @@ export default async function Home() {
     { key: "student", title: "Student accommodation", blurb: "Hostels and homes near Lagos campuses.", href: "/homes?student_friendly=true", items: s.student },
     { key: "shared", title: "Shared apartments", blurb: "Split the rent in a shared flat or co-living space.", href: "/homes?accommodation=shared", items: s.shared },
   ].filter((x) => x.items.length > 0);
-  const demo = demoCards();
   return (
     <main id="main">
       <section className="relative overflow-hidden bg-ink-900 text-white">
@@ -111,21 +109,6 @@ export default async function Home() {
         </section>
       ))}
 
-      {demo.length ? (
-        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6" aria-labelledby="sec-demo">
-          <div className="rounded-3xl border-2 border-dashed border-amber-400 bg-amber-50/60 p-4 sm:p-6">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 id="sec-demo" className="text-2xl font-extrabold tracking-tight text-ink-900">Example homes <span className="rounded-full bg-amber-400 px-2 py-0.5 align-middle text-xs font-extrabold uppercase">Demo</span></h2>
-                <p className="text-sm text-ink-700">Fictional examples that show how Homebase works: verification checks, every charge itemised and the total to move in. They aren&apos;t available to rent.</p>
-              </div>
-              <Link href="/demo" className="shrink-0 text-sm font-semibold text-emerald-700 hover:underline">Explore the demo</Link>
-            </div>
-            <ListingGrid items={demo.slice(0, 6)} />
-          </div>
-        </section>
-      ) : null}
-
       {s.areas.length ? (
         <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6" aria-labelledby="sec-areas">
           <h2 id="sec-areas" className="text-2xl font-extrabold tracking-tight text-ink-900">Homes by neighbourhood</h2>
@@ -140,7 +123,7 @@ export default async function Home() {
         </section>
       ) : null}
 
-      {s.total === 0 && !demo.length ? (
+      {s.total === 0 ? (
         <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
           <div className="rounded-3xl border border-dashed border-cream-300 bg-white p-10 text-center">
             <p className="text-xl font-extrabold text-ink-900">We&apos;re adding Lagos homes now</p>
@@ -148,7 +131,6 @@ export default async function Home() {
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Link href="/list" className={buttonClass("primary")}>List your property free</Link>
               {actor ? <Link href="/homes" className={buttonClass("outline")}>Save a search for alerts</Link> : <Link href="/register" className={buttonClass("outline")}>Get alerts when homes are listed</Link>}
-              <Link href="/demo" className={buttonClass("ghost")}>See how it works (demo)</Link>
             </div>
           </div>
         </section>

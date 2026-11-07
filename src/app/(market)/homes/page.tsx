@@ -8,7 +8,6 @@ import { SearchFilters } from "@/components/market/search-filters";
 import { Alert } from "@/components/ui/feedback";
 import { Pagination } from "@/components/ui/misc";
 import { APP_NAME } from "@/lib/brand";
-import { demoCards } from "@/lib/demo-mode";
 import { getActor } from "@/server/auth/current";
 import { searchListings, searchQuery } from "@/server/services/listings";
 import { filterOptions, flattenParams, toQueryString, type RawParams } from "@/server/services/market-ui";
@@ -30,7 +29,6 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
   const result = parsed.success ? await searchListings(parsed.data, actor) : null;
   const page = parsed.success ? parsed.data.page : 1;
   const pageSize = parsed.success ? parsed.data.page_size : 24;
-  const demo = page === 1 ? demoCards(sp) : [];
   const needsWorkplace = (sp.sort === "true_cost" || sp.max_true_cost_pct || sp.max_commute_minutes) && !sp.workplace_zone_id;
 
   return (
@@ -62,9 +60,8 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
           {result.workplace && sp.sort === "true_cost" ? (
             <p className="text-xs text-ink-500">Homes without fare data for this route are left out of true-cost results rather than guessed. Estimates use 22 working days a month. <Link href="/tools/true-cost-calculator" className="font-semibold text-emerald-700 hover:underline">How we calculate</Link></p>
           ) : null}
-          {sp.view === "map" && demo.length ? <ListingsMap items={[...result.items, ...demo]} /> : null}
           {result.items.length ? (
-            sp.view === "map" && !demo.length ? (
+            sp.view === "map" ? (
               <div className="space-y-6">
                 <ListingsMap items={result.items} />
                 <ListingGrid items={result.items} canSave={Boolean(actor)} />
@@ -72,7 +69,7 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
             ) : (
               <ListingGrid items={result.items} canSave={Boolean(actor)} />
             )
-          ) : demo.length ? null : (
+          ) : (
             <div className="rounded-2xl border border-dashed border-cream-300 bg-white p-10 text-center">
               <SearchX className="mx-auto size-8 text-ink-400" aria-hidden />
               <p className="mt-2 font-bold text-ink-900">No homes match these filters</p>
@@ -80,15 +77,6 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
               <p className="mt-3 text-sm text-ink-600">Own a property here? <Link href="/list" className="font-semibold text-emerald-700 hover:underline">List it free</Link>. Renters pay no agency fee.</p>
             </div>
           )}
-          {demo.length ? (
-            <section aria-labelledby="demo-homes" className="space-y-3 rounded-3xl border-2 border-dashed border-amber-400 bg-amber-50/60 p-4 sm:p-6">
-              <div>
-                <h2 id="demo-homes" className="text-xl font-extrabold text-ink-900">Example homes <span className="rounded-full bg-amber-400 px-2 py-0.5 align-middle text-xs font-extrabold uppercase">Demo</span></h2>
-                <p className="text-sm text-ink-700">{demo.length} fictional example{demo.length === 1 ? "" : "s"} showing how listings work. They aren&apos;t available to rent.</p>
-              </div>
-              <ListingGrid items={demo} />
-            </section>
-          ) : null}
           <Pagination page={page} pageSize={pageSize} total={result.total} hrefFor={(p) => `/homes${toQueryString(sp, { page: p === 1 ? null : String(p) })}`} />
         </>
       ) : null}

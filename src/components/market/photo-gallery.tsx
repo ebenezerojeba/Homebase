@@ -15,7 +15,7 @@ export interface GalleryImage {
  * Listing gallery: hero + grid, filter by what the photo shows, and a full-screen viewer with keyboard
  * (←/→/Esc) and swipe-free button navigation. No photos → an honest "awaiting photographs" panel.
  */
-export function PhotoGallery({ images, title, demo = false }: { images: GalleryImage[]; title: string; demo?: boolean }) {
+export function PhotoGallery({ images, title }: { images: GalleryImage[]; title: string }) {
   const [filter, setFilter] = useState<string>("all");
   const [open, setOpen] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -46,7 +46,7 @@ export function PhotoGallery({ images, title, demo = false }: { images: GalleryI
         <div className="space-y-1 px-6">
           <Camera className="mx-auto size-8 text-ink-400" aria-hidden />
           <p className="font-bold text-ink-800">Awaiting photographs</p>
-          <p className="text-sm text-ink-600">{demo ? "Demo listings don't use photos." : "The landlord hasn't added genuine photos of this property yet. Ask to inspect before deciding."}</p>
+          <p className="text-sm text-ink-600">The landlord hasn&apos;t added genuine photos of this property yet. Ask to inspect before deciding.</p>
         </div>
       </div>
     );

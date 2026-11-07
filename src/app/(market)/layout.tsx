@@ -3,7 +3,6 @@ import Link from "next/link";
 import { AppIcon } from "@/components/brand/logo";
 import { SiteHeader } from "@/components/market/site-header";
 import { APP_NAME } from "@/lib/brand";
-import { demoListingsEnabled } from "@/lib/demo-mode";
 import { getActor } from "@/server/auth/current";
 
 export const metadata: Metadata = { robots: { index: true, follow: true } };
@@ -12,11 +11,6 @@ export default async function MarketLayout({ children }: { children: React.React
   const actor = await getActor();
   return (
     <div className="flex min-h-dvh flex-col bg-cream-100">
-      {demoListingsEnabled() ? (
-        <div className="border-b border-amber-500 bg-amber-300 px-4 py-1.5 text-center text-xs font-bold text-ink-900 sm:text-sm" role="note">
-          Demo mode: homes marked DEMO are examples, not real properties. <Link href="/demo" className="underline">How the demo works</Link>
-        </div>
-      ) : null}
       <SiteHeader user={actor ? { role: actor.role, name: actor.name } : null} />
       <div className="flex-1">{children}</div>
       <footer className="border-t border-cream-300 bg-white">
