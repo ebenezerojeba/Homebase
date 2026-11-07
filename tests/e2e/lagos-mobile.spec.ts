@@ -38,9 +38,13 @@ test("public marketplace pages fit a 360px phone; demo pages are always labelled
   await phone.getByRole("button", { name: "Close" }).click();
   await expect(phone.getByRole("dialog")).toHaveCount(0);
 
-  // Demo records never appear in live search.
-  await phone.goto("/homes?q=Demo");
-  await expect(phone.locator('a[href*="demo-"]')).toHaveCount(0);
+  // In demo mode, example homes on the live pages are labelled and open the demo pages.
+  await phone.goto("/homes");
+  await expect(phone.getByText(/Demo mode: homes marked DEMO are examples/)).toBeVisible();
+  const demoLinks = phone.locator('a[href*="demo-"]');
+  expect(await demoLinks.count()).toBeGreaterThan(0);
+  for (const href of await demoLinks.evaluateAll((els) => els.map((e) => e.getAttribute("href")))) expect(href).toMatch(/^\/demo\/homes\/demo-/);
+  await expect(phone.getByRole("heading", { name: /Example homes/ })).toBeVisible();
 
   // Admin pages are not reachable signed out.
   await phone.goto("/admin/listings");

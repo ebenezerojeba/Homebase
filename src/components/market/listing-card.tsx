@@ -33,8 +33,11 @@ export function VerificationPill({ level, className }: { level: string; classNam
   );
 }
 
-export function ListingCard({ item, canSave, hrefBase = "/homes", demo = false }: { item: Card; canSave?: boolean; hrefBase?: string; demo?: boolean }) {
-  const confirmed = confirmedLabel(item.lastConfirmedAt);
+export function ListingCard({ item, canSave, hrefBase = "/homes", demo: demoProp = false }: { item: Card; canSave?: boolean; hrefBase?: string; demo?: boolean }) {
+  // Demo homes always open their own /demo page and are always labelled, wherever they're shown.
+  const demo = demoProp || item.id.startsWith("demo-");
+  if (demo) hrefBase = "/demo/homes";
+  const confirmed = demo ? "Example home for demonstration" : confirmedLabel(item.lastConfirmedAt);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-cream-300 bg-white shadow-card transition-shadow hover:shadow-pop">
       <Link href={`${hrefBase}/${item.id}`} className="flex flex-1 flex-col focus-visible:outline-offset-[-2px]">
@@ -86,7 +89,7 @@ export function ListingCard({ item, canSave, hrefBase = "/homes", demo = false }
           <p className="mt-auto pt-1 text-xs text-ink-400">{confirmed ?? relativeDate(item.publishedAt)}</p>
         </div>
       </Link>
-      {canSave ? (
+      {canSave && !demo ? (
         <div className="absolute right-3 top-3">
           <SaveButton listingId={item.id} initial={Boolean(item.saved)} compact />
         </div>

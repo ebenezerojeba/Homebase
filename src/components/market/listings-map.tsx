@@ -46,9 +46,9 @@ export function ListingsMap({ items, hrefBase = "/homes" }: { items: ListingCard
           const price = formatKobo(p.rentKobo).replace(/\.00$/, "").replace(/,000,000$/, "m").replace(/,000$/, "k");
           const w = price.length * 8 + 18;
           return (
-            <a key={p.id} href={`${hrefBase}/${p.id}`} aria-label={`${p.title}, ${price}`}>
+            <a key={p.id} href={`${p.id.startsWith("demo-") ? "/demo/homes" : hrefBase}/${p.id}`} aria-label={`${p.id.startsWith("demo-") ? "DEMO: " : ""}${p.title}, ${price}`}>
               <g transform={`translate(${x},${y})`}>
-                <rect x={-w / 2} y={-30} width={w} height={22} rx={11} fill="#0f172a" stroke="#fff" strokeWidth={2} />
+                <rect x={-w / 2} y={-30} width={w} height={22} rx={11} fill={p.id.startsWith("demo-") ? "#b45309" : "#0f172a"} stroke="#fff" strokeWidth={2} />
                 <text x={0} y={-15} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{price}</text>
                 <circle r={4} fill="#059669" stroke="#fff" strokeWidth={2} />
               </g>

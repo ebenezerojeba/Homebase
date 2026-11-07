@@ -36,7 +36,7 @@ function art(seed: number, kind: "exterior" | "living_room" | "kitchen"): string
       : kind === "living_room"
         ? `<rect x="0" y="330" width="800" height="120" fill="${dark}" opacity=".2"/><rect x="220" y="250" width="360" height="90" rx="20" fill="${dark}"/><rect x="240" y="210" width="320" height="60" rx="18" fill="${mid}"/><rect x="560" y="110" width="140" height="110" fill="${mid}" opacity=".7"/><rect x="100" y="120" width="90" height="120" fill="${light}" stroke="${dark}" stroke-width="6"/>`
         : `<rect x="0" y="300" width="800" height="150" fill="${dark}" opacity=".18"/><rect x="120" y="200" width="560" height="110" fill="${mid}"/><rect x="120" y="190" width="560" height="16" fill="${dark}"/><rect x="160" y="80" width="200" height="80" fill="${light}" stroke="${dark}" stroke-width="6"/><circle cx="560" cy="130" r="34" fill="${dark}" opacity=".6"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><rect width="800" height="450" fill="${light}"/>${scene}<text x="770" y="430" text-anchor="end" font-family="sans-serif" font-size="28" font-weight="800" fill="${dark}" opacity=".55">DEMO · ILLUSTRATION</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><rect width="800" height="450" fill="${light}"/>${scene}<text x="400" y="428" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="800" fill="${dark}" opacity=".6">DEMO · ILLUSTRATION</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 

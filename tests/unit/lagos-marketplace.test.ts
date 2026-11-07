@@ -231,14 +231,14 @@ describe("demo mode isolation", () => {
     }
   });
 
-  it("is never imported by live code (only the /demo pages)", () => {
-    const root = path.resolve(__dirname, "../../src");
+  it("is never imported by server or database code (pages only)", () => {
+    const root = path.resolve(__dirname, "../../src/server");
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
         const p = path.join(dir, f);
         if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(ts|tsx)$/.test(f) && readFileSync(p, "utf8").includes("demo-data") && !p.includes(`${path.sep}demo${path.sep}`) && !p.endsWith("demo-data.ts")) offenders.push(p);
+        else if (/\.(ts|tsx)$/.test(f) && /demo-data|demo-mode/.test(readFileSync(p, "utf8"))) offenders.push(p);
       }
     };
     walk(root);
