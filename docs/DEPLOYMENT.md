@@ -140,7 +140,7 @@ Vercel → Deployments → promote the previous deployment (instant). Because sc
 
 The upgrade is additive. No collection or document is deleted; old tenancy conversations keep working.
 
-1. **Back up first**: take an on-demand Atlas snapshot.
+1. **Back up first**: take an on-demand Atlas snapshot (M10+). On the free tier, run the read-only `scripts/backup-pre-2-0.ts` with `BACKUP_DIR` set to a folder outside the repo; it saves every index definition and all conversations (the only documents the migration changes).
 2. **Migrate** (from a machine with production env vars in `.env.production.local`, never committed):
    `DNS_SERVERS=8.8.8.8,1.1.1.1 npx tsx --env-file=.env.production.local scripts/migrate-2-0.ts`
    - tags existing conversations as `kind: "tenancy"`;
