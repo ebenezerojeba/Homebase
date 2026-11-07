@@ -71,7 +71,7 @@ async function main() {
     }
   }
   console.log(`neighbourhoods added: ${added}`);
-  const confirmed = await Listing.updateMany({ status: "published", lastConfirmedAt: null, publishedAt: { $ne: null } }, [{ $set: { lastConfirmedAt: "$publishedAt", lastConfirmedBy: "landlord" } }]);
+  const confirmed = await Listing.updateMany({ status: "published", lastConfirmedAt: null, publishedAt: { $ne: null } }, [{ $set: { lastConfirmedAt: "$publishedAt", lastConfirmedBy: "landlord" } }], { updatePipeline: true });
   console.log(`published listings given a confirmation date: ${confirmed.modifiedCount}`);
   await mongoose.disconnect();
 }
