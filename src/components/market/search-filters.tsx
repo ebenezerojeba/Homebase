@@ -3,6 +3,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABELS, FACILITY_LABELS, LISTING_CATEGORIES, LISTING_FACILITIES } from "@/lib/marketplace";
 import { LAUNCH_STATES } from "@/lib/launch";
+import { LAGOS_LGAS } from "@/lib/lagos";
 import { IncomeControl } from "./income-control";
 
 const ctl = "block h-11 w-full rounded-xl border border-cream-300 bg-white px-3 text-sm text-ink-900 focus:border-emerald-600 focus:outline-none focus:ring-3 focus:ring-emerald-600/15";
@@ -13,6 +14,7 @@ export interface FilterOptions {
   institutions: { slug: string; shortName: string; name: string }[];
   signedIn: boolean;
   hasIncome: boolean;
+  neighbourhoods?: string[];
   action?: string;
   hidden?: Record<string, string>;
 }
@@ -40,13 +42,18 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
           </label>
         ) : null}
         <label>
-          <span className="mb-1 block text-xs font-semibold text-ink-600">City / LGA</span>
-          <input name="city" defaultValue={v("city")} placeholder="e.g. Ikeja" className={ctl} />
+          <span className="mb-1 block text-xs font-semibold text-ink-600">LGA</span>
+          <select name="lga" defaultValue={v("lga")} className={ctl}>
+            <option value="">All of Lagos</option>
+            {LAGOS_LGAS.map((l) => <option key={l}>{l}</option>)}
+          </select>
         </label>
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Neighbourhood</span>
-          <input name="neighbourhood" defaultValue={v("neighbourhood")} placeholder="e.g. Yaba" className={ctl} />
+          <input name="neighbourhood" defaultValue={v("neighbourhood")} placeholder="e.g. Yaba" list="filter-neighbourhoods" className={ctl} />
+          <datalist id="filter-neighbourhoods">{(o.neighbourhoods ?? []).map((n) => <option key={n} value={n} />)}</datalist>
         </label>
+        {v("city") ? <input type="hidden" name="city" value={v("city")} /> : null}
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Type</span>
           <select name="category" defaultValue={v("category")} className={ctl}>
@@ -72,15 +79,16 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Sort by</span>
           <select name="sort" defaultValue={v("sort") || "relevance"} className={ctl}>
-            <option value="relevance">Relevance</option>
-            <option value="newest">Newest</option>
+            <option value="relevance">Best match</option>
+            <option value="newest">Recently added</option>
+            <option value="updated">Recently updated</option>
             <option value="price_asc">Lowest price</option>
             <option value="price_desc">Highest price</option>
             <option value="true_cost">Lowest true monthly cost</option>
           </select>
         </label>
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-sm font-medium text-ink-800 lg:col-span-2">
-          {([["no_agency_fee", "No agency fee"], ["verified", "Verified listings"], ["available_now", "Available now"]] as const).map(([k, l]) => (
+          {([["no_agency_fee", "No agency fee"], ["verified", "Verified (all checks)"], ["available_now", "Available now"], ["student_friendly", "Student-friendly"]] as const).map(([k, l]) => (
             <label key={k} className="inline-flex h-11 items-center gap-2">
               <input type="checkbox" name={k} value="true" defaultChecked={sp[k] === "true"} className="size-4 accent-emerald-700" /> {l}
             </label>
@@ -172,6 +180,7 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
           </fieldset>
         </div>
       </details>
+      {v("view") ? <input type="hidden" name="view" value={v("view")} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit">Search homes</Button>
         <Link href={o.action ?? "/homes"} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Clear filters</Link>

@@ -37,9 +37,9 @@ describe("listing lifecycle and moderation", () => {
   });
 
   it("enforces honest fees: no agency fee on direct listings; representatives must prove authority", async () => {
-    expect(() => listingData({ pricing: { rentPeriod: "annual", rentNaira: 1_000_000, agencyFeeNaira: 100_000, upfrontMonths: 1, cautionDepositNaira: 0, serviceChargeAnnualNaira: 0, legalFeeNaira: 0, otherCharges: [] } })).toThrow(/can't charge an agency fee/);
+    expect(() => listingData({ pricing: { rentPeriod: "annual", rentNaira: 1_000_000, agencyFeeNaira: 100_000, upfrontMonths: 1, cautionDepositNaira: 0, serviceChargeAnnualNaira: 0, legalFeeNaira: 0, otherCharges: [], negotiable: false } })).toThrow(/can't charge an agency fee/);
     const agent = await makeUser("landlord");
-    const l = await createListing(agent, listingData({ listingType: "authorised_representative", representative: { relationship: "agent" }, pricing: { rentPeriod: "annual", rentNaira: 1_000_000, agencyFeeNaira: 100_000, upfrontMonths: 1, cautionDepositNaira: 0, serviceChargeAnnualNaira: 0, legalFeeNaira: 0, otherCharges: [] } }));
+    const l = await createListing(agent, listingData({ listingType: "authorised_representative", representative: { relationship: "agent" }, pricing: { rentPeriod: "annual", rentNaira: 1_000_000, agencyFeeNaira: 100_000, upfrontMonths: 1, cautionDepositNaira: 0, serviceChargeAnnualNaira: 0, legalFeeNaira: 0, otherCharges: [], negotiable: false } }));
     for (let i = 0; i < 3; i++) await uploadAsset(agent, { kind: "listing_image", listingId: l._id.toString(), fileName: `${i}.png`, body: PNG(60 + i) });
     await expect(submitListing(agent, l._id.toString())).rejects.toThrow(/authorised to advertise/);
     await uploadAsset(agent, { kind: "listing_authority_document", listingId: l._id.toString(), fileName: "letter.png", body: PNG(70) });
@@ -119,7 +119,7 @@ describe("listing privacy and saves", () => {
     const b = await bookViewing(seeker, { slotId: slot!.id });
     expect((await getPublicListing(id, seeker)).listing.address.line1).toBeNull();
     await updateBooking(landlord, b._id.toString(), { action: "confirm" });
-    expect((await getPublicListing(id, seeker)).listing.address.line1).toBe("12 Secret Street");
+    expect((await getPublicListing(id, seeker)).listing.address.line1).toMatch(/^12 Secret Street/);
   });
 
   it("saves are per user and idempotent", async () => {

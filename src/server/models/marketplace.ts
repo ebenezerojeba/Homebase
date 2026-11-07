@@ -1,17 +1,21 @@
 import { Schema } from "mongoose";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
-import { LISTING_CATEGORIES, LISTING_FACILITIES } from "@/lib/marketplace";
+import { LISTING_CATEGORIES, LISTING_FACILITIES, PHOTO_TAGS, VERIFICATION_LEVELS, type ListingCheck } from "@/lib/marketplace";
 import { defineModel, type ObjectId } from "./_shared";
 
 const kobo = { type: Number, validate: { validator: (v: number | null) => v === null || Number.isSafeInteger(v), message: "Amount must be integer kobo" } };
 
 /* ============================== Listings ============================== */
 
-export const LISTING_STATUSES = ["draft", "pending_review", "published", "paused", "let", "rejected", "removed"] as const;
+/**
+ * Lifecycle. "expired" = not reconfirmed in time (the landlord can reconfirm); "suspended" = taken down by an
+ * admin pending investigation; "removed" = deleted by the landlord or archived by an admin.
+ */
+export const LISTING_STATUSES = ["draft", "pending_review", "published", "paused", "let", "expired", "suspended", "rejected", "removed"] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
-/** Trust ladder for a listing. Set only by admin decisions; identity alone never implies ownership. */
-export const LISTING_VERIFICATION = ["unverified", "pending", "documents_reviewed", "property_verified"] as const;
+/** Derived from the individual checks (see deriveVerification). Identity alone never implies ownership. */
+export const LISTING_VERIFICATION = VERIFICATION_LEVELS;
 export type ListingVerification = (typeof LISTING_VERIFICATION)[number];
 
 export interface IOtherCharge {
@@ -19,6 +23,17 @@ export interface IOtherCharge {
   amountKobo: number;
   recurrence: "once" | "annual" | "monthly";
 }
+
+export const CHECK_METHODS = ["phone", "whatsapp", "in_person", "email", "documents", "site_visit"] as const;
+export interface IListingCheckRecord {
+  at: Date;
+  by: ObjectId;
+  method: (typeof CHECK_METHODS)[number];
+  note?: string | null;
+}
+
+export const LISTING_SOURCES = ["landlord", "admin_entry", "bulk_import", "partner_import"] as const;
+export type ListingSourceChannel = (typeof LISTING_SOURCES)[number];
 
 export interface IListing {
   _id: ObjectId;
@@ -45,13 +60,16 @@ export interface IListing {
   institutionIds: ObjectId[];
   bedrooms: number;
   bathrooms: number;
+  /** null = not provided (shown as "not stated"). */
+  toilets?: number | null;
   furnishing: "unfurnished" | "semi_furnished" | "furnished";
   accommodation: "private" | "shared";
   facilities: (typeof LISTING_FACILITIES)[number][];
   pricing: {
-    rentPeriod: "annual" | "monthly" | "nightly";
+    rentPeriod: "annual" | "quarterly" | "monthly" | "nightly";
     rentKobo: number;
-    /** For monthly listings: months of rent required up front. */
+    negotiable?: boolean;
+    /** For monthly/quarterly listings: periods of rent required up front. */
     upfrontMonths: number;
     cautionDepositKobo: number;
     serviceChargeAnnualKobo: number;
@@ -76,12 +94,24 @@ export interface IListing {
   availableFrom: Date;
   imageAssetIds: ObjectId[];
   imageCaptions: string[];
+  /** What each photo shows (parallel to imageAssetIds). */
+  imageTags: string[];
   floorPlanAssetIds: ObjectId[];
   videoUrl?: string | null;
   tourUrl?: string | null;
   status: ListingStatus;
   verification: ListingVerification;
+  /** Each check Homebase staff completed, with who and when. */
+  checks?: Partial<Record<ListingCheck, IListingCheckRecord | null>> | null;
   flags: string[];
+  /** How this listing reached Homebase. */
+  source?: { channel: ListingSourceChannel; enteredBy?: ObjectId | null; importBatchId?: ObjectId | null; note?: string | null; imageRefs?: string[] } | null;
+  /** Price and availability last confirmed by the landlord (or by Homebase with the landlord). */
+  lastConfirmedAt?: Date | null;
+  lastConfirmedBy?: "landlord" | "homebase" | null;
+  /** Normalised address + type key for duplicate detection; null without a street address. */
+  fingerprint?: string | null;
+  featuredUntil?: Date | null;
   moderation: { submittedAt?: Date | null; reviewedAt?: Date | null; reviewedBy?: ObjectId | null; note?: string | null };
   /** Landlord attestation that the breakdown lists every charge a tenant pays to move in. */
   chargesAttestedAt?: Date | null;
@@ -91,6 +121,16 @@ export interface IListing {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const checkSchema = new Schema<IListingCheckRecord>(
+  {
+    at: { type: Date, required: true },
+    by: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    method: { type: String, enum: CHECK_METHODS, required: true },
+    note: { type: String, default: null, maxlength: 1000 },
+  },
+  { _id: false },
+);
 
 const listingSchema = new Schema<IListing>(
   {
@@ -120,12 +160,14 @@ const listingSchema = new Schema<IListing>(
     institutionIds: [{ type: Schema.Types.ObjectId, ref: "Institution" }],
     bedrooms: { type: Number, min: 0, max: 20, default: 1 },
     bathrooms: { type: Number, min: 0, max: 20, default: 1 },
+    toilets: { type: Number, min: 0, max: 30, default: null },
     furnishing: { type: String, enum: ["unfurnished", "semi_furnished", "furnished"], default: "unfurnished" },
     accommodation: { type: String, enum: ["private", "shared"], default: "private" },
     facilities: { type: [String], enum: LISTING_FACILITIES, default: [] },
     pricing: {
-      rentPeriod: { type: String, enum: ["annual", "monthly", "nightly"], required: true },
+      rentPeriod: { type: String, enum: ["annual", "quarterly", "monthly", "nightly"], required: true },
       rentKobo: { ...kobo, required: true, min: 1 },
+      negotiable: { type: Boolean, default: false },
       upfrontMonths: { type: Number, min: 1, max: 24, default: 1 },
       cautionDepositKobo: { ...kobo, min: 0, default: 0 },
       serviceChargeAnnualKobo: { ...kobo, min: 0, default: 0 },
@@ -160,12 +202,29 @@ const listingSchema = new Schema<IListing>(
     availableFrom: { type: Date, required: true },
     imageAssetIds: { type: [{ type: Schema.Types.ObjectId, ref: "Asset" }], validate: (v: unknown[]) => v.length <= 30 },
     imageCaptions: { type: [String], default: [] },
+    imageTags: { type: [String], enum: PHOTO_TAGS, default: [] },
     floorPlanAssetIds: [{ type: Schema.Types.ObjectId, ref: "Asset" }],
     videoUrl: { type: String, default: null, maxlength: 300 },
     tourUrl: { type: String, default: null, maxlength: 300 },
     status: { type: String, enum: LISTING_STATUSES, default: "draft" },
     verification: { type: String, enum: LISTING_VERIFICATION, default: "unverified" },
+    checks: {
+      contact: { type: checkSchema, default: null },
+      ownership: { type: checkSchema, default: null },
+      inspection: { type: checkSchema, default: null },
+    },
     flags: { type: [String], default: [] },
+    source: {
+      channel: { type: String, enum: LISTING_SOURCES, default: "landlord" },
+      enteredBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+      importBatchId: { type: Schema.Types.ObjectId, ref: "ListingImportBatch", default: null },
+      note: { type: String, default: null, maxlength: 1000 },
+      imageRefs: { type: [String], default: [] },
+    },
+    lastConfirmedAt: { type: Date, default: null },
+    lastConfirmedBy: { type: String, enum: ["landlord", "homebase", null], default: null },
+    fingerprint: { type: String, default: null },
+    featuredUntil: { type: Date, default: null },
     moderation: {
       submittedAt: { type: Date, default: null },
       reviewedAt: { type: Date, default: null },
@@ -192,6 +251,11 @@ listingSchema.index({ status: 1, institutionIds: 1 });
 listingSchema.index({ status: 1, commuteZoneId: 1 });
 listingSchema.index({ landlordId: 1, status: 1, updatedAt: -1 });
 listingSchema.index({ location: "2dsphere" }, { sparse: true });
+listingSchema.index({ status: 1, "address.lga": 1, annualRentKobo: 1 });
+listingSchema.index({ status: 1, updatedAt: -1 });
+listingSchema.index({ status: 1, lastConfirmedAt: 1 });
+listingSchema.index({ status: 1, featuredUntil: -1 });
+listingSchema.index({ fingerprint: 1 }, { partialFilterExpression: { fingerprint: { $type: "string" } } });
 listingSchema.index(
   { title: "text", description: "text", "address.neighbourhood": "text", "address.city": "text", "address.lga": "text" },
   { weights: { title: 5, "address.neighbourhood": 4, "address.city": 3, "address.lga": 3, description: 1 }, name: "listing_text" },
@@ -767,3 +831,64 @@ communityNoteSchema.index({ city: 1, neighbourhood: 1, status: 1, createdAt: -1 
 communityNoteSchema.index({ authorId: 1, city: 1, neighbourhood: 1, topic: 1 }, { unique: true });
 export const CommunityNote = defineModel<ICommunityNote>("CommunityNote", communityNoteSchema);
 
+
+/* ============================== Locations ============================== */
+
+/** Neighbourhoods admins can add, rename, move between LGAs, reorder and hide. */
+export interface INeighbourhood {
+  _id: ObjectId;
+  state: string;
+  lga: string;
+  name: string;
+  slug: string;
+  active: boolean;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+const neighbourhoodSchema = new Schema<INeighbourhood>(
+  {
+    state: { type: String, required: true, default: "Lagos" },
+    lga: { type: String, required: true, maxlength: 80 },
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    slug: { type: String, required: true, maxlength: 100 },
+    active: { type: Boolean, default: true },
+    sortOrder: { type: Number, default: 100 },
+  },
+  { timestamps: true },
+);
+neighbourhoodSchema.index({ state: 1, lga: 1, slug: 1 }, { unique: true });
+neighbourhoodSchema.index({ state: 1, active: 1, lga: 1, sortOrder: 1, name: 1 });
+export const Neighbourhood = defineModel<INeighbourhood>("Neighbourhood", neighbourhoodSchema);
+
+/* ============================== Bulk import ============================== */
+
+export interface IListingImportBatch {
+  _id: ObjectId;
+  createdBy: ObjectId;
+  channel: "bulk_import" | "partner_import";
+  fileName: string;
+  sha256: string;
+  rowCount: number;
+  createdCount: number;
+  errorCount: number;
+  listingIds: ObjectId[];
+  rowErrors: { row: number; messages: string[] }[];
+  createdAt: Date;
+}
+const importBatchSchema = new Schema<IListingImportBatch>(
+  {
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    channel: { type: String, enum: ["bulk_import", "partner_import"], required: true },
+    fileName: { type: String, required: true, maxlength: 200 },
+    sha256: { type: String, required: true },
+    rowCount: { type: Number, required: true },
+    createdCount: { type: Number, required: true },
+    errorCount: { type: Number, required: true },
+    listingIds: [{ type: Schema.Types.ObjectId, ref: "Listing" }],
+    rowErrors: { type: [{ _id: false, row: Number, messages: [String] }], default: [] },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+importBatchSchema.index({ createdBy: 1, createdAt: -1 });
+export const ListingImportBatch = defineModel<IListingImportBatch>("ListingImportBatch", importBatchSchema);

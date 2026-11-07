@@ -64,6 +64,8 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
   paused: { tone: "neutral", label: "Paused" },
   let: { tone: "sage", label: "Let" },
   removed: { tone: "neutral", label: "Removed" },
+  expired: { tone: "amber", label: "Needs reconfirming" },
+  suspended: { tone: "red", label: "Suspended" },
   requested: { tone: "amber", label: "Requested" },
   declined: { tone: "red", label: "Declined" },
   no_show: { tone: "red", label: "No-show" },

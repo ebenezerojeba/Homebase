@@ -14,14 +14,17 @@ export async function makeAdmin(permissions: string[] = ["users", "moderation", 
   return { ...a, permissions };
 }
 
+let flatNo = 0;
+/** Each call gets its own flat number so the duplicate-property check treats them as different homes. */
 export function listingData(over: Partial<ListingInput> & { rent?: number } = {}): ListingInput {
+  flatNo++;
   const { rent, ...rest } = over;
   return listingInput.parse({
     listingType: "direct_landlord",
     title: "Bright 2-bedroom flat in Yaba",
     description: "Spacious two-bedroom flat with prepaid meter, borehole and secure compound close to the tech cluster.",
     category: "two_bedroom",
-    address: { state: "Lagos", city: "Lagos", lga: "Lagos Mainland", neighbourhood: "Yaba", line1: "12 Secret Street" },
+    address: { state: "Lagos", city: "Lagos", lga: "Lagos Mainland", neighbourhood: "Yaba", line1: `12 Secret Street, Flat ${flatNo}` },
     bedrooms: 2,
     bathrooms: 2,
     furnishing: "unfurnished",

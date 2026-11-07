@@ -3,8 +3,9 @@
  * rental cost calculator so every surface shows the same numbers.
  */
 export interface PricingInput {
-  rentPeriod: "annual" | "monthly" | "nightly";
+  rentPeriod: "annual" | "quarterly" | "monthly" | "nightly";
   rentKobo: number;
+  /** Monthly and quarterly rent: how many periods are paid before moving in. */
   upfrontMonths?: number;
   cautionDepositKobo?: number;
   serviceChargeAnnualKobo?: number;
@@ -25,6 +26,7 @@ export interface CostLine {
 /** Rent expressed per year (nightly listings: 0 — not comparable to long-term rent). */
 export function annualRentKobo(p: Pick<PricingInput, "rentPeriod" | "rentKobo">): number {
   if (p.rentPeriod === "annual") return p.rentKobo;
+  if (p.rentPeriod === "quarterly") return p.rentKobo * 4;
   if (p.rentPeriod === "monthly") return p.rentKobo * 12;
   return 0;
 }
@@ -36,6 +38,9 @@ export function moveInBreakdown(p: PricingInput): { lines: CostLine[]; totalKobo
   else if (p.rentPeriod === "monthly") {
     const m = Math.max(1, p.upfrontMonths ?? 1);
     lines.push({ label: `Rent (${m} month${m === 1 ? "" : "s"} upfront)`, amountKobo: p.rentKobo * m, kind: "rent" });
+  } else if (p.rentPeriod === "quarterly") {
+    const q = Math.max(1, p.upfrontMonths ?? 1);
+    lines.push({ label: `Rent (${q} quarter${q === 1 ? "" : "s"} upfront)`, amountKobo: p.rentKobo * q, kind: "rent" });
   } else lines.push({ label: "Rent (per night)", amountKobo: p.rentKobo, kind: "rent" });
   if (p.cautionDepositKobo) lines.push({ label: "Caution deposit (refundable)", amountKobo: p.cautionDepositKobo, kind: "deposit" });
   if (p.serviceChargeAnnualKobo) lines.push({ label: "Service charge (annual)", amountKobo: p.serviceChargeAnnualKobo, kind: "service" });

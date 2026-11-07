@@ -4,7 +4,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
-import { CATEGORY_LABELS, FACILITY_LABELS, LISTING_CATEGORIES, LISTING_FACILITIES } from "@/lib/marketplace";
+import { CATEGORY_LABELS, CATEGORY_PROFILE, FACILITY_GROUPS, FACILITY_LABELS, LISTING_CATEGORIES, type ListingCategory } from "@/lib/marketplace";
+import { LAGOS_LGAS } from "@/lib/lagos";
 import { formatKobo } from "@/lib/money";
 import { LAUNCH_STATES, LAUNCH_AREA_LABEL } from "@/lib/launch";
 import { moveInBreakdown } from "@/lib/pricing";
@@ -35,11 +36,13 @@ export interface ListingFormValues {
   commuteZoneId: string;
   bedrooms: string;
   bathrooms: string;
+  toilets: string;
   furnishing: string;
   accommodation: string;
   facilities: string[];
-  rentPeriod: "annual" | "monthly" | "nightly";
+  rentPeriod: "annual" | "quarterly" | "monthly" | "nightly";
   rent: string;
+  negotiable: boolean;
   upfrontMonths: string;
   caution: string;
   serviceCharge: string;
@@ -60,14 +63,22 @@ export interface ListingFormValues {
 
 export const EMPTY_LISTING: ListingFormValues = {
   listingType: "direct_landlord", relationship: "caretaker", ownerName: "", title: "", description: "", category: "two_bedroom",
-  state: "Lagos", city: "", lga: "", neighbourhood: "", line1: "", lat: "", lng: "", commuteZoneId: "", bedrooms: "2", bathrooms: "2",
-  furnishing: "unfurnished", accommodation: "private", facilities: [], rentPeriod: "annual", rent: "", upfrontMonths: "1", caution: "",
+  state: "Lagos", city: "", lga: "", neighbourhood: "", line1: "", lat: "", lng: "", commuteZoneId: "", bedrooms: "2", bathrooms: "2", toilets: "",
+  furnishing: "unfurnished", accommodation: "private", facilities: [], rentPeriod: "annual", rent: "", negotiable: false, upfrontMonths: "1", caution: "",
   serviceCharge: "", electricity: "", water: "", agencyFee: "", legalFee: "", otherCharges: [], electricitySupply: "", electricityBand: "",
   waterSupply: "", roadAccess: "", utilityNotes: "", availableFrom: "", videoUrl: "", tourUrl: "",
 };
 
-export function ListingForm({ id, initial, zones }: { id?: string; initial?: ListingFormValues; zones: { id: string; name: string }[] }) {
+/**
+ * Listing form. `mode="admin"` is for Homebase staff: creating a listing for an existing landlord account
+ * (needs the landlord's email and a note on where the information came from) or editing one (needs a note).
+ */
+export function ListingForm({ id, initial, zones, neighbourhoods = {}, mode = "landlord" }: { id?: string; initial?: ListingFormValues; zones: { id: string; name: string }[]; neighbourhoods?: Record<string, string[]>; mode?: "landlord" | "admin" }) {
   const [v, setV] = useState<ListingFormValues>(initial ?? EMPTY_LISTING);
+  const [landlordEmail, setLandlordEmail] = useState("");
+  const [adminNote, setAdminNote] = useState("");
+  const profile = CATEGORY_PROFILE[v.category as ListingCategory];
+  const fixedBedrooms = profile?.bedrooms;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string[]>>({});
@@ -98,17 +109,19 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
       title: v.title,
       description: v.description,
       category: v.category,
-      address: { state: v.state, city: v.city, lga: v.lga, neighbourhood: v.neighbourhood, line1: v.line1.trim() || undefined },
+      address: { state: v.state, city: v.city.trim() || undefined, lga: v.lga, neighbourhood: v.neighbourhood.trim(), line1: v.line1.trim() || undefined },
       location: v.lat.trim() && v.lng.trim() ? { lat: Number(v.lat), lng: Number(v.lng) } : null,
       commuteZoneId: v.commuteZoneId || null,
-      bedrooms: n(v.bedrooms),
+      bedrooms: fixedBedrooms ?? n(v.bedrooms),
       bathrooms: n(v.bathrooms),
+      toilets: optN(v.toilets),
       furnishing: v.furnishing,
       accommodation: v.accommodation,
       facilities: v.facilities,
       pricing: {
         rentPeriod: v.rentPeriod,
         rentNaira: n(v.rent),
+        negotiable: v.negotiable,
         upfrontMonths: n(v.upfrontMonths) || 1,
         cautionDepositNaira: n(v.caution),
         serviceChargeAnnualNaira: n(v.serviceCharge),
@@ -140,7 +153,15 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
         setError(null);
         setFields({});
         try {
-          if (id) {
+          if (mode === "admin" && id) {
+            await api(`/api/admin/listings/${id}`, { method: "PUT", body: { listing: body(), note: adminNote } });
+            toast.success("Saved. The landlord has been told what changed.");
+            router.refresh();
+          } else if (mode === "admin") {
+            const r = await api<{ listingId: string }>("/api/admin/listings", { body: { meta: { landlordEmail, sourceNote: adminNote }, listing: body() } });
+            toast.success("Draft created for the landlord. Add photos and record checks next.");
+            router.push(`/admin/listings/${r.listingId}`);
+          } else if (id) {
             const r = await api<{ status: string }>(`/api/listings/${id}`, { method: "PUT", body: body() });
             toast.success(r.status === "pending_review" ? "Saved. Address changes need a quick review before going live again." : "Listing saved");
             router.refresh();
@@ -162,6 +183,22 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
         }
       }}
     >
+      {mode === "admin" ? (
+        <Section title={id ? "Why you're editing" : "Landlord and source"}>
+          {!id ? (
+            <label className={lbl}>Landlord&apos;s Homebase account email
+              <input type="email" value={landlordEmail} onChange={(e) => setLandlordEmail(e.target.value)} required className={ctl} />
+              <span className="mt-1 block text-xs font-normal text-ink-500">The listing is created as this landlord&apos;s draft. If they don&apos;t have an account, ask them to sign up first. Never create accounts for people.</span>
+              {err("landlordEmail")}
+            </label>
+          ) : null}
+          <label className={lbl}>{id ? "What you changed and why (sent to the landlord)" : "How Homebase got this listing"}
+            <textarea value={adminNote} onChange={(e) => setAdminNote(e.target.value)} rows={2} maxLength={1000} required className="mt-1 block w-full rounded-xl border border-cream-300 p-3 text-sm font-normal" placeholder={id ? "e.g. Corrected the service charge after a call with the landlord on 4 Nov" : "e.g. Landlord called our line on 4 Nov and sent details on WhatsApp; partner sheet from X Properties"} />
+            {err("sourceNote")}{err("note")}
+          </label>
+        </Section>
+      ) : null}
+
       <Section title="Who is listing">
         <div className="grid gap-3 sm:grid-cols-2">
           {([
@@ -196,10 +233,23 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
         <label className={lbl}>Description<textarea value={v.description} onChange={(e) => set("description", e.target.value)} rows={6} maxLength={5000} required className="mt-1 block w-full rounded-xl border border-cream-300 p-3 text-sm font-normal" placeholder="Rooms, condition, what's nearby, who it suits. Don't include phone numbers — renters contact you through Homebase." />{err("description")}</label>
         <div className="grid gap-4 sm:grid-cols-3">
           <label className={lbl}>Type
-            <select value={v.category} onChange={(e) => set("category", e.target.value)} className={ctl}>{LISTING_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}</select>
+            <select
+              value={v.category}
+              onChange={(e) => {
+                const c = e.target.value as ListingCategory;
+                const p = CATEGORY_PROFILE[c];
+                setV((s) => ({ ...s, category: c, bedrooms: p.bedrooms != null ? String(p.bedrooms) : s.bedrooms, accommodation: p.shared ? "shared" : s.accommodation }));
+              }}
+              className={ctl}
+            >
+              {LISTING_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+            </select>
           </label>
-          <label className={lbl}>Bedrooms<input type="number" min={0} max={20} value={v.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={ctl} /></label>
+          {profile?.residential !== false ? (
+            <label className={lbl}>Bedrooms<input type="number" min={0} max={20} value={fixedBedrooms != null ? String(fixedBedrooms) : v.bedrooms} disabled={fixedBedrooms != null} onChange={(e) => set("bedrooms", e.target.value)} className={ctl} />{fixedBedrooms != null ? <span className="mt-1 block text-xs font-normal text-ink-500">Set by the property type</span> : null}{err("bedrooms")}</label>
+          ) : null}
           <label className={lbl}>Bathrooms<input type="number" min={0} max={20} value={v.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={ctl} /></label>
+          <label className={lbl}>Toilets<input type="number" min={0} max={30} value={v.toilets} onChange={(e) => set("toilets", e.target.value)} placeholder="Leave blank if unsure" className={ctl} />{err("toilets")}</label>
           <label className={lbl}>Furnishing
             <select value={v.furnishing} onChange={(e) => set("furnishing", e.target.value)} className={ctl}><option value="unfurnished">Unfurnished</option><option value="semi_furnished">Semi-furnished</option><option value="furnished">Furnished</option></select>
           </label>
@@ -208,25 +258,41 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
           </label>
           <label className={lbl}>Available from<input type="date" value={v.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} required className={ctl} />{err("availableFrom")}</label>
         </div>
-        <fieldset>
-          <legend className="text-sm font-medium text-ink-800">Facilities</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {LISTING_FACILITIES.map((f) => (
-              <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cream-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
-                <input type="checkbox" className="sr-only" checked={v.facilities.includes(f)} onChange={(e) => set("facilities", e.target.checked ? [...v.facilities, f] : v.facilities.filter((x) => x !== f))} />
-                {FACILITY_LABELS[f]}
-              </label>
-            ))}
-          </div>
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-ink-800">Amenities</legend>
+          <p className="text-xs text-ink-500">Tick only what this property actually has today. Renters will report anything that isn&apos;t true.</p>
+          {FACILITY_GROUPS.map((g) => (
+            <div key={g.title}>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-500">{g.title}</p>
+              <div className="flex flex-wrap gap-2">
+                {g.items.map((f) => (
+                  <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cream-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
+                    <input type="checkbox" className="sr-only" checked={v.facilities.includes(f)} onChange={(e) => set("facilities", e.target.checked ? [...v.facilities, f] : v.facilities.filter((x) => x !== f))} />
+                    {FACILITY_LABELS[f]}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
         </fieldset>
       </Section>
 
       <Section title="Location">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={lbl}>State<select value={v.state} onChange={(e) => set("state", e.target.value)} className={ctl}>{LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}</select><span className="mt-1 block text-xs font-normal text-ink-500">Homebase is open in {LAUNCH_AREA_LABEL} for now.</span>{err("state")}</label>
-          <label className={lbl}>City<input value={v.city} onChange={(e) => set("city", e.target.value)} required className={ctl} />{err("city")}</label>
-          <label className={lbl}>LGA<input value={v.lga} onChange={(e) => set("lga", e.target.value)} required className={ctl} />{err("lga")}</label>
-          <label className={lbl}>Neighbourhood<input value={v.neighbourhood} onChange={(e) => set("neighbourhood", e.target.value)} required className={ctl} />{err("neighbourhood")}</label>
+          <label className={lbl}>LGA
+            <select value={v.lga} onChange={(e) => set("lga", e.target.value)} required className={ctl}>
+              <option value="">Choose the LGA</option>
+              {LAGOS_LGAS.map((l) => <option key={l}>{l}</option>)}
+            </select>
+            {err("lga")}
+          </label>
+          <label className={lbl}>Neighbourhood
+            <input value={v.neighbourhood} onChange={(e) => set("neighbourhood", e.target.value)} required list="neighbourhood-options" placeholder={v.lga ? `e.g. ${(neighbourhoods[v.lga] ?? [])[0] ?? ""}` : "Choose the LGA first"} className={ctl} />
+            <datalist id="neighbourhood-options">{(neighbourhoods[v.lga] ?? []).map((nb) => <option key={nb} value={nb} />)}</datalist>
+            <span className="mt-1 block text-xs font-normal text-ink-500">Pick from the list or type it as locals say it.</span>
+            {err("neighbourhood")}
+          </label>
           <label className={`${lbl} sm:col-span-2`}>Street address (private)<input value={v.line1} onChange={(e) => set("line1", e.target.value)} maxLength={200} className={ctl} /><span className="mt-1 block text-xs font-normal text-ink-500">Only shown to renters after you confirm their inspection.</span></label>
           <label className={lbl}>Latitude (optional)<input inputMode="decimal" value={v.lat} onChange={(e) => set("lat", e.target.value)} placeholder="6.5095" className={ctl} /></label>
           <label className={lbl}>Longitude (optional)<input inputMode="decimal" value={v.lng} onChange={(e) => set("lng", e.target.value)} placeholder="3.3711" className={ctl} /></label>
@@ -248,9 +314,12 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
         <div className="grid gap-4 sm:grid-cols-3">
           <label className={lbl}>Rent (₦)<input inputMode="numeric" value={v.rent} onChange={(e) => set("rent", e.target.value)} required className={ctl} />{err("rentNaira")}</label>
           <label className={lbl}>Per
-            <select value={v.rentPeriod} onChange={(e) => set("rentPeriod", e.target.value as ListingFormValues["rentPeriod"])} className={ctl}><option value="annual">Year</option><option value="monthly">Month</option><option value="nightly">Night (short-let)</option></select>
+            <select value={v.rentPeriod} onChange={(e) => set("rentPeriod", e.target.value as ListingFormValues["rentPeriod"])} className={ctl}><option value="annual">Year</option><option value="quarterly">Quarter (3 months)</option><option value="monthly">Month</option><option value="nightly">Night (short-let)</option></select>
           </label>
-          {v.rentPeriod === "monthly" ? <label className={lbl}>Months paid upfront<input type="number" min={1} max={24} value={v.upfrontMonths} onChange={(e) => set("upfrontMonths", e.target.value)} className={ctl} /></label> : <span />}
+          {v.rentPeriod === "monthly" || v.rentPeriod === "quarterly" ? <label className={lbl}>{v.rentPeriod === "monthly" ? "Months" : "Quarters"} paid upfront<input type="number" min={1} max={v.rentPeriod === "monthly" ? 24 : 8} value={v.upfrontMonths} onChange={(e) => set("upfrontMonths", e.target.value)} className={ctl} /></label> : <span />}
+          <label className="flex items-center gap-2 text-sm font-medium text-ink-800 sm:col-span-3">
+            <input type="checkbox" checked={v.negotiable} onChange={(e) => set("negotiable", e.target.checked)} className="size-4 accent-emerald-700" /> The rent is negotiable
+          </label>
           <label className={lbl}>Caution deposit (₦)<input inputMode="numeric" value={v.caution} onChange={(e) => set("caution", e.target.value)} placeholder="0" className={ctl} /></label>
           <label className={lbl}>Service charge per year (₦)<input inputMode="numeric" value={v.serviceCharge} onChange={(e) => set("serviceCharge", e.target.value)} placeholder="0" className={ctl} /></label>
           <label className={lbl}>Legal / agreement fee (₦)<input inputMode="numeric" value={v.legalFee} onChange={(e) => set("legalFee", e.target.value)} placeholder="0" className={ctl} /></label>
@@ -308,7 +377,7 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
 
       <FormError message={error} />
       <div className="sticky bottom-0 -mx-4 border-t border-cream-300 bg-cream-100/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <Button type="submit" size="lg" loading={busy}>{id ? "Save changes" : "Save draft and add photos"}</Button>
+        <Button type="submit" size="lg" loading={busy}>{id ? "Save changes" : mode === "admin" ? "Create draft for landlord" : "Save draft and add photos"}</Button>
       </div>
     </form>
   );

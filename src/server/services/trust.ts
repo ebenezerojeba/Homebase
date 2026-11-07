@@ -84,8 +84,8 @@ export async function myVerification(actor: Actor) {
 export const decisionInput = z.object({
   decision: z.enum(["approved", "rejected", "more_info"]),
   note: shortText(1000).optional(),
-  /** For listing verifications: the trust level the evidence supports. */
-  level: z.enum(["documents_reviewed", "property_verified"]).optional(),
+  /** Legacy field, ignored: approving a listing document records the ownership check (see listing checks). */
+  level: z.string().max(40).optional(),
 });
 
 /** Admin decision. Identity approval never upgrades a listing; listing levels are set explicitly. */
@@ -113,11 +113,17 @@ export async function decideVerification(actor: Actor, id: string, input: z.infe
     if (r.type === "identity") {
       await User.updateOne({ _id: r.userId }, { $set: { identityVerifiedAt: now } });
     } else if (r.listingId) {
-      listingLevel = r.type === "address" || input.level === "property_verified" ? "property_verified" : "documents_reviewed";
-      await Listing.updateOne({ _id: r.listingId }, { $set: { verification: listingLevel } });
+      // Ownership/authority documents → ownership check. An address request needs a site visit, which is
+      // recorded separately as an inspection check; approving the paperwork alone never claims a visit.
+      const { recordListingCheck } = await import("./listing-admin");
+      if (r.type === "ownership" || r.type === "authority") {
+        await recordListingCheck(actor, r.listingId.toString(), "ownership", { method: "documents", note: input.note ?? `Verification request ${r._id}` }, { skipPermission: true });
+      }
+      listingLevel = (await Listing.findById(r.listingId).select("verification").lean())?.verification ?? null;
     }
-  } else if (input.decision === "rejected" && r.listingId) {
-    await Listing.updateOne({ _id: r.listingId, verification: "pending" }, { $set: { verification: "unverified" } });
+  } else if (r.listingId) {
+    const { refreshListingVerification } = await import("./listing-admin");
+    await refreshListingVerification(r.listingId.toString());
   }
   await audit(actor, `admin.verification_${input.decision}`, "VerificationRequest", r._id.toString(), { type: r.type, listingLevel });
   const label = { identity: "Identity", ownership: "Ownership documents", authority: "Proof of authority", address: "Address" }[r.type];
@@ -264,8 +270,9 @@ export async function resolveReport(actor: Actor, id: string, input: z.infer<typ
 }
 
 export const moderateListingInput = z.object({
-  action: z.enum(["approve", "reject", "remove", "clear_flags"]),
+  action: z.enum(["approve", "reject", "remove", "clear_flags", "publish", "suspend", "unsuspend", "archive", "feature", "unfeature"]),
   note: shortText(1000).optional(),
+  featureDays: z.number().int().min(1).max(60).optional(),
 });
 
 export async function moderateListing(actor: Actor, id: string, input: z.infer<typeof moderateListingInput>) {
@@ -273,25 +280,54 @@ export async function moderateListing(actor: Actor, id: string, input: z.infer<t
   await connectDb();
   const l = await Listing.findById(assertId(id)).lean();
   if (!l) throw errors.notFound();
-  if ((input.action === "reject" || input.action === "remove") && !input.note) throw errors.validation("Give the landlord a reason", { note: ["Required"] });
+  if (["reject", "remove", "suspend", "archive"].includes(input.action) && !input.note) throw errors.validation("Give the landlord a reason", { note: ["Required"] });
   const now = new Date();
   const set: Record<string, unknown> = { "moderation.reviewedAt": now, "moderation.reviewedBy": actor.userId, "moderation.note": input.note ?? null };
   if (input.action === "approve") {
     if (l.status !== "pending_review") throw errors.conflict("Only listings awaiting review can be approved");
     set.status = "published";
     set.publishedAt = l.publishedAt ?? now;
+    if (!l.lastConfirmedAt) set.lastConfirmedAt = l.moderation?.submittedAt ?? now;
+  } else if (input.action === "publish") {
+    // For listings Homebase entered or imported for a landlord: only after staff confirmed contact with them.
+    if (!["draft", "pending_review", "rejected"].includes(l.status)) throw errors.conflict("Only drafts or listings awaiting review can be published");
+    if (!l.checks?.contact?.at) throw errors.conflict("Record a landlord contact check (and confirm price and availability) before publishing");
+    if (!l.lastConfirmedAt) throw errors.conflict("Confirm the price and availability with the landlord first");
+    set.status = "published";
+    set.publishedAt = l.publishedAt ?? now;
   } else if (input.action === "reject") set.status = "rejected";
-  else if (input.action === "remove") set.status = "removed";
+  else if (input.action === "remove" || input.action === "archive") set.status = "removed";
+  else if (input.action === "suspend") {
+    if (["removed", "suspended"].includes(l.status)) throw errors.conflict("This listing is already off Homebase");
+    set.status = "suspended";
+  } else if (input.action === "unsuspend") {
+    if (l.status !== "suspended") throw errors.conflict("This listing isn't suspended");
+    set.status = l.publishedAt ? "published" : "draft";
+    set.lastConfirmedAt = l.lastConfirmedAt ?? null;
+  } else if (input.action === "feature") {
+    if (l.status !== "published") throw errors.conflict("Only live listings can be featured");
+    set.featuredUntil = new Date(now.getTime() + (input.featureDays ?? 14) * 86400_000);
+  } else if (input.action === "unfeature") set.featuredUntil = null;
   else set.flags = [];
+  if (set.status && set.status !== "published") set.featuredUntil = null;
   await Listing.updateOne({ _id: l._id }, { $set: set });
   await recomputeCacheForListing(l._id.toString());
   await audit(actor, `admin.listing_${input.action}`, "Listing", l._id.toString(), { before: { status: l.status }, after: { status: set.status ?? l.status }, note: input.note ?? null });
-  if (input.action !== "clear_flags") {
+  if (!["clear_flags", "feature", "unfeature"].includes(input.action)) {
+    const titles: Record<string, string> = {
+      approve: `Your listing is live: ${l.title}`,
+      publish: `Your listing is live: ${l.title}`,
+      reject: `Listing needs changes: ${l.title}`,
+      remove: `Listing removed: ${l.title}`,
+      archive: `Listing archived: ${l.title}`,
+      suspend: `Listing suspended: ${l.title}`,
+      unsuspend: `Listing restored: ${l.title}`,
+    };
     await notify({
       userId: l.landlordId.toString(),
       type: "listing_update",
-      title: input.action === "approve" ? `Your listing is live: ${l.title}` : input.action === "reject" ? `Listing needs changes: ${l.title}` : `Listing removed: ${l.title}`,
-      body: input.note ?? (input.action === "approve" ? "It's now visible in Homebase search." : "See the listing for details."),
+      title: titles[input.action] ?? l.title,
+      body: input.note ?? (["approve", "publish", "unsuspend"].includes(input.action) ? "It's now visible in Homebase search." : "See the listing for details."),
       link: `/landlord/listings/${l._id}`,
       dedupeKey: `moderation:${l._id}:${input.action}:${now.getTime()}`,
     });

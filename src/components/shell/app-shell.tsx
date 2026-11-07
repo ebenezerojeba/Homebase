@@ -32,6 +32,8 @@ import {
   BarChart3,
   User,
   X,
+  MapPin,
+  Upload,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -69,6 +71,9 @@ const ICONS = {
   commute: Bus,
   verification: BadgeCheck,
   flag: Flag,
+  partner: Building2,
+  map: MapPin,
+  upload: Upload,
 } as const;
 export type IconName = keyof typeof ICONS;
 

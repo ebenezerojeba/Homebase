@@ -3,7 +3,7 @@ import Link from "next/link";
 import { VerificationPill } from "@/components/market/listing-card";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
-import { CATEGORY_LABELS, FACILITY_LABELS, type ListingCategory, type ListingFacility } from "@/lib/marketplace";
+import { CATEGORY_LABELS, FACILITY_LABELS, VERIFICATION_LABELS, type ListingCategory, type ListingFacility, type VerificationLevel } from "@/lib/marketplace";
 import { formatKobo } from "@/lib/money";
 import { label } from "@/lib/nigeria";
 import { getActor } from "@/server/auth/current";
@@ -72,11 +72,13 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
               <Row label="Service charge / yr" cells={rows.map((r) => (r.serviceChargeAnnualKobo ? k(r.serviceChargeAnnualKobo) : "None stated"))} />
               <Row label="Utilities / month" cells={rows.map((r) => (r.utilitiesMonthlyKobo != null ? k(r.utilitiesMonthlyKobo) : "Not stated"))} />
               <Row label="Agency fee" cells={rows.map((r) => (r.card.noAgencyFee ? "None" : "See listing"))} />
-              <Row label="Bedrooms / baths" cells={rows.map((r) => `${r.card.bedrooms} / ${r.card.bathrooms}`)} />
+              <Row label="Bedrooms / baths / toilets" cells={rows.map((r) => `${r.card.bedrooms} / ${r.card.bathrooms} / ${r.card.toilets ?? "not stated"}`)} />
+              <Row label="Price" cells={rows.map((r) => (r.card.negotiable ? "Negotiable" : "Fixed"))} />
+              <Row label="Last confirmed" cells={rows.map((r) => (r.card.lastConfirmedAt ? new Date(r.card.lastConfirmedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "Not confirmed"))} />
               <Row label="Furnishing" cells={rows.map((r) => label(r.card.furnishing))} />
               <tr>
                 <th scope="row" className="p-4 text-left font-semibold text-ink-600">Verification</th>
-                {rows.map((r) => <td key={r.card.id} className="p-4">{r.card.verification === "documents_reviewed" || r.card.verification === "property_verified" ? <VerificationPill level={r.card.verification} className="bg-emerald-50" /> : <span className="text-ink-500">Not verified</span>}</td>)}
+                {rows.map((r) => <td key={r.card.id} className="p-4">{["documents_reviewed", "inspected", "property_verified"].includes(r.card.verification) ? <VerificationPill level={r.card.verification} className="bg-emerald-50" /> : <span className="text-ink-500">{VERIFICATION_LABELS[r.card.verification as VerificationLevel]?.label ?? "Not yet checked"}</span>}</td>)}
               </tr>
               {facilities.map((f) => (
                 <Row key={f} label={FACILITY_LABELS[f as ListingFacility] ?? f} cells={rows.map((r) => (r.card.facilities.includes(f) ? "✓" : "—"))} />

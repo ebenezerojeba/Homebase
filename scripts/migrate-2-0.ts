@@ -5,6 +5,8 @@
  *     so marketplace conversations (no tenancy) don't collide. Dropping an index removes no data.
  *  3. Creates all model indexes.
  *  4. Upserts reference data: Nigerian institutions (factual, approximate campus points).
+ *  5. Lagos marketplace: adds missing starter neighbourhoods (never overwrites admin edits) and sets
+ *     lastConfirmedAt on published listings that predate it (submission was the landlord's confirmation).
  * Usage: DNS_SERVERS=8.8.8.8,1.1.1.1 npx tsx --env-file=.env.production.local scripts/migrate-2-0.ts
  */
 import dns from "node:dns";
@@ -58,6 +60,19 @@ async function main() {
     );
   }
   console.log(`institutions upserted: ${INSTITUTIONS.length}`);
+
+  const { LAGOS_LGAS, LAGOS_NEIGHBOURHOODS, slugify } = await import("../src/lib/lagos");
+  const { Neighbourhood, Listing } = await import("../src/server/models");
+  let added = 0;
+  for (const lga of LAGOS_LGAS) {
+    for (const [i, name] of LAGOS_NEIGHBOURHOODS[lga].entries()) {
+      const r = await Neighbourhood.updateOne({ state: "Lagos", lga, slug: slugify(name) }, { $setOnInsert: { name, active: true, sortOrder: (i + 1) * 10 } }, { upsert: true });
+      added += r.upsertedCount;
+    }
+  }
+  console.log(`neighbourhoods added: ${added}`);
+  const confirmed = await Listing.updateMany({ status: "published", lastConfirmedAt: null, publishedAt: { $ne: null } }, [{ $set: { lastConfirmedAt: "$publishedAt", lastConfirmedBy: "landlord" } }]);
+  console.log(`published listings given a confirmation date: ${confirmed.modifiedCount}`);
   await mongoose.disconnect();
 }
 

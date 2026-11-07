@@ -120,7 +120,8 @@ describe("true cost of living", () => {
     const audit = await AuditLog.findOne({ action: "commute.fare_updated" }).lean();
     expect(audit?.metadata).toMatchObject({ before: { fare: [560, 700, 1050] }, after: { fare: [800, 1000, 1500] } });
     // Listing moves zone → its cache rows follow.
-    await updateListing(landlord, ikorodu, listingData({ rent: 900_000, title: "Ikorodu flat", commuteZoneId: z.yaba._id.toString() }));
+    const prev = (await (await import("@/server/models")).Listing.findById(ikorodu).lean())!;
+    await updateListing(landlord, ikorodu, listingData({ rent: 900_000, title: "Ikorodu flat", commuteZoneId: z.yaba._id.toString(), address: { ...prev.address, line1: prev.address.line1 ?? undefined } }));
     expect(await PropertyCommuteCache.countDocuments({ propertyId: ikorodu })).toBe(1);
     expect(await recomputeCacheForListing(ikorodu)).toBe(1); // idempotent
     expect(await PropertyCommuteCache.countDocuments({ propertyId: ikorodu })).toBe(1);

@@ -63,7 +63,9 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   await connectDb();
   const rule = KIND_RULES[input.kind];
   if (!rule) throw errors.validation("Unknown file category");
-  if (actor.role === "admin" || !rule.uploaders.includes(actor.role)) throw errors.forbidden("You can't upload this type of file");
+  // Admins with the moderation permission may add photos/floor plans to a listing (admin-entered listings).
+  const adminListingMedia = actor.role === "admin" && (input.kind === "listing_image" || input.kind === "listing_floor_plan") && (actor.permissions ?? []).includes("moderation");
+  if (!adminListingMedia && (actor.role === "admin" || !rule.uploaders.includes(actor.role))) throw errors.forbidden("You can't upload this type of file");
   if (input.body.length === 0) throw errors.validation("The file is empty");
   if (input.body.length > rule.maxBytes) throw errors.tooLarge(`Files of this type must be ${rule.maxBytes / MB} MB or smaller`);
   const detected = detectFileType(input.body);
@@ -80,9 +82,9 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   let conversationId: string | null = null;
   if (rule.scope === "listing") {
     if (!input.listingId) throw errors.validation("A listing is required for this upload");
-    const l = await Listing.findOne({ _id: assertId(input.listingId), landlordId: actor.userId, status: { $ne: "removed" } }).select("_id").lean();
+    const l = await Listing.findOne({ _id: assertId(input.listingId), ...(adminListingMedia ? {} : { landlordId: actor.userId }), status: { $ne: "removed" } }).select("_id landlordId").lean();
     if (!l) throw errors.notFound("Listing not found");
-    landlordId = actor.userId;
+    landlordId = l.landlordId.toString();
     listingId = l._id.toString();
   } else if (rule.scope === "room_share") {
     if (!input.roomShareId) throw errors.validation("A room listing is required for this upload");
@@ -171,9 +173,9 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
     }
   }
   if (input.kind === "listing_image" && listingId) {
-    await Listing.updateOne({ _id: listingId }, { $push: { imageAssetIds: { $each: [id], $slice: 30 } } });
-    // Same photo already used by a different account's listing → flag for moderators (possible scam).
-    const dup = await Asset.findOne({ sha256: asset.sha256, kind: "listing_image", ownerId: { $ne: new ObjectId(actor.userId) }, status: "active" }).select("_id").lean();
+    await Listing.updateOne({ _id: listingId }, { $push: { imageAssetIds: { $each: [id], $slice: 30 }, imageTags: { $each: ["other"], $slice: 30 } } });
+    // Same photo already used by a different landlord's listing → flag for moderators (possible scam).
+    const dup = await Asset.findOne({ sha256: asset.sha256, kind: "listing_image", landlordId: { $ne: new ObjectId(landlordId!) }, status: "active" }).select("_id").lean();
     if (dup) await Listing.updateOne({ _id: listingId }, { $addToSet: { flags: "duplicate_image" } });
   }
   if (input.kind === "listing_floor_plan" && listingId) {
@@ -249,9 +251,21 @@ export async function deleteAsset(actor: Actor, assetId: string) {
   const asset = await getAssetForActor(actor, assetId);
   const retained: AssetKind[] = ["agreement", "payment_proof", "inspection_photo", "expense_receipt"];
   if (retained.includes(asset.kind)) throw errors.conflict("This file is part of the tenancy record and is retained. Upload a newer version instead.");
-  if (asset.ownerId.toString() !== actor.userId && !(actor.role === "landlord" && asset.landlordId?.toString() === actor.userId)) throw errors.forbidden();
+  const adminListingMedia = actor.role === "admin" && (asset.kind === "listing_image" || asset.kind === "listing_floor_plan") && (actor.permissions ?? []).includes("moderation");
+  if (!adminListingMedia && asset.ownerId.toString() !== actor.userId && !(actor.role === "landlord" && asset.landlordId?.toString() === actor.userId)) throw errors.forbidden();
   if (asset.kind === "listing_image" && asset.listingId) {
-    await Listing.updateOne({ _id: asset.listingId, landlordId: actor.userId }, { $pull: { imageAssetIds: asset._id } });
+    // Keep captions and photo types aligned with the photo list.
+    const l = await Listing.findById(asset.listingId).select("imageAssetIds imageCaptions imageTags").lean();
+    if (l) {
+      const i = l.imageAssetIds.findIndex((a) => a.equals(asset._id));
+      if (i >= 0) {
+        const drop = <T,>(arr: T[] | undefined) => (arr ?? []).filter((_, j) => j !== i);
+        await Listing.updateOne({ _id: l._id }, { $set: { imageAssetIds: drop(l.imageAssetIds), imageCaptions: drop(l.imageCaptions), imageTags: drop(l.imageTags) } });
+      }
+    }
+  }
+  if (asset.kind === "listing_floor_plan" && asset.listingId) {
+    await Listing.updateOne({ _id: asset.listingId }, { $pull: { floorPlanAssetIds: asset._id } });
   }
   if (asset.kind === "room_share_image" && asset.roomShareId) {
     await RoomShareListing.updateOne({ _id: asset.roomShareId, ownerId: actor.userId }, { $pull: { imageAssetIds: asset._id } });

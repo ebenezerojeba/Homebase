@@ -2,6 +2,7 @@ import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ListingGrid } from "@/components/market/listing-card";
+import { ListingsMap } from "@/components/market/listings-map";
 import { SaveSearchButton } from "@/components/market/save-search-button";
 import { SearchFilters } from "@/components/market/search-filters";
 import { Alert } from "@/components/ui/feedback";
@@ -12,8 +13,8 @@ import { searchListings, searchQuery } from "@/server/services/listings";
 import { filterOptions, flattenParams, toQueryString, type RawParams } from "@/server/services/market-ui";
 
 export const metadata: Metadata = {
-  title: `Homes to rent — ${APP_NAME}`,
-  description: "Search homes to rent directly from landlords across Nigeria. Filter by price, area, facilities and true monthly cost including commute.",
+  title: `Homes to rent in Lagos — ${APP_NAME}`,
+  description: "Search homes to rent in Lagos directly from landlords. Filter by LGA, neighbourhood, price, amenities and true monthly cost including commute.",
 };
 
 export default async function HomesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
@@ -34,10 +35,16 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
     <main id="main" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Homes to rent</h1>
-          <p className="text-sm text-ink-600">Listed by landlords and their authorised representatives.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Homes to rent in Lagos</h1>
+          <p className="text-sm text-ink-600">Listed by landlords and their authorised representatives. Every price and charge is the landlord&apos;s own, confirmed in the last 14 days.</p>
         </div>
-        {actor && result ? <SaveSearchButton query={sp} /> : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl border border-cream-300 bg-white p-1 text-sm font-semibold" role="group" aria-label="View">
+            <Link href={`/homes${toQueryString(sp, { view: null, page: null })}`} aria-current={sp.view !== "map" ? "page" : undefined} className="rounded-lg px-3 py-1.5 text-ink-600 aria-[current=page]:bg-ink-900 aria-[current=page]:text-white">List</Link>
+            <Link href={`/homes${toQueryString(sp, { view: "map", page: null })}`} aria-current={sp.view === "map" ? "page" : undefined} className="rounded-lg px-3 py-1.5 text-ink-600 aria-[current=page]:bg-ink-900 aria-[current=page]:text-white">Map</Link>
+          </div>
+          {actor && result ? <SaveSearchButton query={sp} /> : null}
+        </div>
       </div>
       <SearchFilters sp={sp} o={opts} />
       {!parsed.success ? <Alert tone="warning" title="Some filters weren't valid">Check the values and try again.</Alert> : null}
@@ -54,12 +61,20 @@ export default async function HomesPage({ searchParams }: { searchParams: Promis
             <p className="text-xs text-ink-500">Homes without fare data for this route are left out of true-cost results rather than guessed. Estimates use 22 working days a month. <Link href="/tools/true-cost-calculator" className="font-semibold text-emerald-700 hover:underline">How we calculate</Link></p>
           ) : null}
           {result.items.length ? (
-            <ListingGrid items={result.items} canSave={Boolean(actor)} />
+            sp.view === "map" ? (
+              <div className="space-y-6">
+                <ListingsMap items={result.items} />
+                <ListingGrid items={result.items} canSave={Boolean(actor)} />
+              </div>
+            ) : (
+              <ListingGrid items={result.items} canSave={Boolean(actor)} />
+            )
           ) : (
             <div className="rounded-2xl border border-dashed border-cream-300 bg-white p-10 text-center">
               <SearchX className="mx-auto size-8 text-ink-400" aria-hidden />
               <p className="mt-2 font-bold text-ink-900">No homes match these filters</p>
               <p className="mt-1 text-sm text-ink-600">Try widening the price range or removing a filter{actor ? ", or save this search to get an alert when one is listed" : ""}.</p>
+              <p className="mt-3 text-sm text-ink-600">Own a property here? <Link href="/list" className="font-semibold text-emerald-700 hover:underline">List it free</Link>. Renters pay no agency fee.</p>
             </div>
           )}
           <Pagination page={page} pageSize={pageSize} total={result.total} hrefFor={(p) => `/homes${toQueryString(sp, { page: p === 1 ? null : String(p) })}`} />

@@ -62,7 +62,7 @@ async function privateGet(req: import("next/server").NextRequest, actor: import(
   });
 }
 
-export const DELETE = authed<{ id: string }>({ roles: ["landlord", "tenant"] }, async ({ actor, params }) => {
+export const DELETE = authed<{ id: string }>({ roles: ["landlord", "tenant", "admin"] }, async ({ actor, params }) => {
   await deleteAsset(actor, params.id);
   return { ok: true };
 });

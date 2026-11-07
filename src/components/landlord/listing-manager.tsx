@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api-client";
+import { PHOTO_TAGS, PHOTO_TAG_LABELS } from "@/lib/marketplace";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -15,16 +16,18 @@ interface Media {
   url: string;
 }
 
-/** Photo manager: upload, reorder (first photo is the cover), delete. */
-export function ListingPhotos({ listingId, images, floorPlans, captions }: { listingId: string; images: Media[]; floorPlans: Media[]; captions: string[] }) {
+/** Photo manager: upload, label what each photo shows, reorder (first photo is the cover), delete. */
+export function ListingPhotos({ listingId, images, floorPlans, captions, tags = [], endpoint }: { listingId: string; images: Media[]; floorPlans: Media[]; captions: string[]; tags?: string[]; endpoint?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const url = endpoint ?? `/api/listings/${listingId}`;
+  const tagOf = (i: number) => tags[i] ?? "other";
 
-  async function save(nextImages: Media[], nextPlans: Media[], nextCaptions: string[]) {
+  async function save(nextImages: Media[], nextPlans: Media[], nextCaptions: string[], nextTags: string[] = nextImages.map((m) => tagOf(images.findIndex((x) => x.id === m.id)))) {
     setBusy(true);
     try {
-      await api(`/api/listings/${listingId}`, { body: { action: "media", imageAssetIds: nextImages.map((i) => i.id), floorPlanAssetIds: nextPlans.map((p) => p.id), imageCaptions: nextCaptions } });
+      await api(url, { body: { action: "media", imageAssetIds: nextImages.map((i) => i.id), floorPlanAssetIds: nextPlans.map((p) => p.id), imageCaptions: nextCaptions, imageTags: nextTags } });
       router.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't update photos");
@@ -74,11 +77,22 @@ export function ListingPhotos({ listingId, images, floorPlans, captions }: { lis
                 </div>
                 <button type="button" disabled={busy} onClick={() => remove(img.id, false)} aria-label="Delete photo" className="grid size-8 place-items-center rounded-lg text-ink-500 hover:bg-rose-50 hover:text-rose-700"><Trash2 className="size-4" /></button>
               </div>
+              <label className="block px-1.5 pb-1.5">
+                <span className="sr-only">What photo {i + 1} shows</span>
+                <select
+                  value={tagOf(i)}
+                  disabled={busy}
+                  onChange={(e) => void save(images, floorPlans, captions, images.map((_, j) => (j === i ? e.target.value : tagOf(j))))}
+                  className="h-8 w-full rounded-lg border border-cream-300 bg-white px-2 text-xs text-ink-800"
+                >
+                  {PHOTO_TAGS.map((t) => <option key={t} value={t}>{PHOTO_TAG_LABELS[t]}</option>)}
+                </select>
+              </label>
             </li>
           ))}
         </ul>
       ) : null}
-      <FileUpload kind="listing_image" listingId={listingId} accept="image/jpeg,image/png,image/webp" multiple max={Math.max(0, 30 - images.length)} label="Add photos" hint="Real photos of this property · at least 3 · large photos are resized automatically" onChange={() => router.refresh()} />
+      <FileUpload kind="listing_image" listingId={listingId} accept="image/jpeg,image/png,image/webp" multiple max={Math.max(0, 30 - images.length)} label="Add photos" hint="Genuine photos of this property only: outside, rooms, kitchen, bathroom and compound · at least 3 · no stock, edited or AI-generated images" onChange={() => router.refresh()} />
       <div className="space-y-2">
         <p className="text-sm font-semibold text-ink-800">Floor plans (optional)</p>
         {floorPlans.length ? (
@@ -97,12 +111,12 @@ export function ListingPhotos({ listingId, images, floorPlans, captions }: { lis
   );
 }
 
-export function AuthorityUpload({ listingId, uploaded }: { listingId: string; uploaded: boolean }) {
+export function AuthorityUpload({ listingId, uploaded, direct = false }: { listingId: string; uploaded: boolean; direct?: boolean }) {
   const router = useRouter();
   return (
     <div className="space-y-2">
-      {uploaded ? <p className="text-sm font-semibold text-emerald-700">Authority document uploaded (private).</p> : null}
-      <FileUpload kind="listing_authority_document" listingId={listingId} max={3} label={uploaded ? "Upload another document" : "Upload letter of authority"} hint="PDF or photo · only Homebase reviewers can see it" onChange={() => router.refresh()} />
+      {uploaded ? <p className="text-sm font-semibold text-emerald-700">{direct ? "Ownership document" : "Authority document"} uploaded (private).</p> : null}
+      <FileUpload kind="listing_authority_document" listingId={listingId} max={3} label={uploaded ? "Upload another document" : direct ? "Upload proof of ownership" : "Upload letter of authority"} hint={direct ? "e.g. Certificate of Occupancy, deed of assignment, Governor's consent or a recent land-use charge receipt · only Homebase reviewers can see it" : "PDF or photo · only Homebase reviewers can see it"} onChange={() => router.refresh()} />
     </div>
   );
 }
@@ -147,12 +161,12 @@ export function SubmitListingDialog({ listingId, label = "Submit for publishing"
   );
 }
 
-export function ListingStateButton({ listingId, action, label, tone = "outline", confirm }: { listingId: string; action: "pause" | "mark_let" | "remove"; label: string; tone?: "outline" | "danger" | "secondary"; confirm?: string }) {
+export function ListingStateButton({ listingId, action, label, tone = "outline", confirm }: { listingId: string; action: "pause" | "mark_let" | "remove" | "confirm"; label: string; tone?: "outline" | "danger" | "secondary" | "primary"; confirm?: string }) {
   const router = useRouter();
   const toast = useToast();
   const run = async () => {
     await api(`/api/listings/${listingId}`, { body: { action } });
-    toast.success("Listing updated");
+    toast.success(action === "confirm" ? "Thanks. Price and availability confirmed." : "Listing updated");
     if (action === "remove") router.push("/landlord/listings");
     else router.refresh();
   };

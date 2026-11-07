@@ -58,9 +58,26 @@ export interface IUser {
   lockedUntil?: Date | null;
   lastLoginAt?: Date | null;
   privacyAcceptedAt?: Date | null;
+  /**
+   * Property partner profile (landlord accounts only): estate owners, developers and property managers who
+   * may import their own inventory once an admin approves them.
+   */
+  partner?: {
+    kind: (typeof PARTNER_KINDS)[number];
+    company: string;
+    registrationNumber?: string | null;
+    note?: string | null;
+    status: "pending" | "approved" | "rejected";
+    requestedAt: Date;
+    decidedAt?: Date | null;
+    decidedBy?: ObjectId | null;
+    decisionNote?: string | null;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
+
+export const PARTNER_KINDS = ["estate_owner", "developer", "property_manager"] as const;
 
 const userSchema = new Schema<IUser>(
   {
@@ -83,10 +100,28 @@ const userSchema = new Schema<IUser>(
     lockedUntil: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
     privacyAcceptedAt: { type: Date, default: null },
+    partner: {
+      type: new Schema(
+        {
+          kind: { type: String, enum: PARTNER_KINDS, required: true },
+          company: { type: String, required: true, trim: true, maxlength: 120 },
+          registrationNumber: { type: String, default: null, maxlength: 40 },
+          note: { type: String, default: null, maxlength: 1000 },
+          status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+          requestedAt: { type: Date, required: true },
+          decidedAt: { type: Date, default: null },
+          decidedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+          decisionNote: { type: String, default: null, maxlength: 1000 },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: true },
 );
 userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ "partner.status": 1, "partner.requestedAt": 1 }, { partialFilterExpression: { "partner.status": { $exists: true } } });
 userSchema.index({ role: 1, createdAt: -1 });
 export const User = defineModel<IUser>("User", userSchema);
 

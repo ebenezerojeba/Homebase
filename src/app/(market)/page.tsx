@@ -7,7 +7,7 @@ import { APP_NAME } from "@/lib/brand";
 import { CATEGORY_LABELS, LISTING_CATEGORIES } from "@/lib/marketplace";
 import { LAUNCH_AREA_LABEL, LAUNCH_STATES } from "@/lib/launch";
 import { getActor } from "@/server/auth/current";
-import { searchListings, searchQuery } from "@/server/services/listings";
+import { homepageSections, type ListingCard } from "@/server/services/listings";
 import { filterOptions } from "@/server/services/market-ui";
 
 export const metadata: Metadata = {
@@ -24,7 +24,16 @@ const tools = [
 
 export default async function Home() {
   const actor = await getActor();
-  const [latest, opts] = await Promise.all([searchListings(searchQuery.parse({ sort: "newest", page_size: "6" }), actor), filterOptions(actor)]);
+  const [s, opts] = await Promise.all([homepageSections(actor), filterOptions(actor)]);
+  const canSave = Boolean(actor);
+  const sections: { key: string; title: string; blurb: string; href: string; items: ListingCard[] }[] = [
+    { key: "featured", title: "Featured homes", blurb: "Chosen by the Homebase team from live, recently confirmed listings.", href: "/homes", items: s.featured },
+    { key: "recent", title: "Recently added", blurb: "Straight from landlords and their authorised representatives.", href: "/homes?sort=newest", items: s.recent },
+    { key: "verified", title: "Verified by Homebase", blurb: "Landlord contact confirmed, ownership documents reviewed and the property inspected.", href: "/homes?verified=true", items: s.verified },
+    { key: "affordable", title: "Most affordable", blurb: "Lowest rent first, with every charge shown.", href: "/homes?sort=price_asc", items: s.affordable },
+    { key: "student", title: "Student accommodation", blurb: "Hostels and homes near Lagos campuses.", href: "/homes?student_friendly=true", items: s.student },
+    { key: "shared", title: "Shared apartments", blurb: "Split the rent in a shared flat or co-living space.", href: "/homes?accommodation=shared", items: s.shared },
+  ].filter((x) => x.items.length > 0);
   return (
     <main id="main">
       <section className="relative overflow-hidden bg-ink-900 text-white">
@@ -87,24 +96,45 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
-        <div className="mb-5 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-ink-900">Newly listed</h2>
-            <p className="text-sm text-ink-600">Straight from landlords and their authorised representatives.</p>
+      {sections.map((sec) => (
+        <section key={sec.key} className="mx-auto max-w-7xl px-4 pb-12 sm:px-6" aria-labelledby={`sec-${sec.key}`}>
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <h2 id={`sec-${sec.key}`} className="text-2xl font-extrabold tracking-tight text-ink-900">{sec.title}</h2>
+              <p className="text-sm text-ink-600">{sec.blurb}</p>
+            </div>
+            <Link href={sec.href} className="shrink-0 text-sm font-semibold text-emerald-700 hover:underline">See all</Link>
           </div>
-          <Link href="/homes?sort=newest" className="text-sm font-semibold text-emerald-700 hover:underline">See all homes</Link>
-        </div>
-        {latest.items.length ? (
-          <ListingGrid items={latest.items} canSave={Boolean(actor)} />
-        ) : (
-          <div className="rounded-2xl border border-dashed border-cream-300 bg-white p-10 text-center">
-            <p className="font-bold text-ink-900">No homes listed yet</p>
-            <p className="mt-1 text-sm text-ink-600">Be the first: landlords can list a property for free.</p>
-            <Link href="/list" className={buttonClass("primary", "md", "mt-4")}>List your property</Link>
+          <ListingGrid items={sec.items} canSave={canSave} />
+        </section>
+      ))}
+
+      {s.areas.length ? (
+        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6" aria-labelledby="sec-areas">
+          <h2 id="sec-areas" className="text-2xl font-extrabold tracking-tight text-ink-900">Homes by neighbourhood</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {s.areas.map((a) => (
+              <Link key={`${a.lga}-${a.neighbourhood}`} href={`/homes?lga=${encodeURIComponent(a.lga)}&neighbourhood=${encodeURIComponent(a.neighbourhood)}`} className="rounded-2xl border border-cream-300 bg-white px-4 py-3 shadow-card hover:border-emerald-600">
+                <span className="block font-bold text-ink-900">{a.neighbourhood}</span>
+                <span className="text-sm text-ink-600">{a.lga} · {a.count} home{a.count === 1 ? "" : "s"}</span>
+              </Link>
+            ))}
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
+
+      {s.total === 0 ? (
+        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
+          <div className="rounded-3xl border border-dashed border-cream-300 bg-white p-10 text-center">
+            <p className="text-xl font-extrabold text-ink-900">We&apos;re adding Lagos homes now</p>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-ink-600">Homebase only shows homes listed by their landlords or authorised representatives, with real photos and confirmed prices. Nothing here is a placeholder, so this space fills up as landlords join.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Link href="/list" className={buttonClass("primary")}>List your property free</Link>
+              {actor ? <Link href="/homes" className={buttonClass("outline")}>Save a search for alerts</Link> : <Link href="/register" className={buttonClass("outline")}>Get alerts when homes are listed</Link>}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {opts.institutions.length ? (
         <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">

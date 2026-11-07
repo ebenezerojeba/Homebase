@@ -84,7 +84,7 @@ function listingBody(title: string, neighbourhood: string, zoneId: string, rentN
     title,
     description: "Clean, well-kept flat with prepaid meter and borehole water in a quiet, secure close near the main road.",
     category: "two_bedroom",
-    address: { state: "Lagos", city: "Lagos", lga: "Test LGA", neighbourhood, line1: "7 Private Close" },
+    address: { state: "Lagos", city: "Lagos", lga: "Lagos Mainland", neighbourhood, line1: `7 Private Close, ${title}` },
     commuteZoneId: zoneId,
     bedrooms: 2,
     bathrooms: 2,
@@ -163,7 +163,7 @@ test("seeker finds homes by true monthly cost, and income never leaks", async ({
   expect(await seeker.content()).not.toContain(String(INCOME));
 
   // Save, then see it ranked on the dashboard.
-  await seeker.getByRole("button", { name: "Save this home" }).click();
+  await seeker.getByRole("button", { name: "Save this home" }).first().click(); // the main button; similar homes have their own
   await expect(seeker.getByText("Saved to your homes")).toBeVisible();
   await go(seeker, "/tenant/saved");
   await expect(seeker.locator("article h3").first()).toHaveText(`Near flat ${run}`);

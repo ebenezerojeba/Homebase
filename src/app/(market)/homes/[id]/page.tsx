@@ -1,4 +1,4 @@
-import { BadgeCheck, Bath, BedDouble, CalendarDays, Clock, GraduationCap, HandCoins, Home, Lock, MapPin, ShieldCheck, Sofa, UserRound, View } from "lucide-react";
+import { BadgeCheck, Bath, BedDouble, CalendarDays, CircleDashed, Clock, GraduationCap, HandCoins, Home, Lock, MapPin, ShieldCheck, Sofa, Star, UserRound, View } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -7,18 +7,21 @@ import { after } from "next/server";
 import { cache } from "react";
 import { CommunityNoteForm } from "@/components/market/community-note-form";
 import { ListingActions } from "@/components/market/listing-actions";
+import { ListingGrid } from "@/components/market/listing-card";
+import { PhotoGallery } from "@/components/market/photo-gallery";
+import { ShareButton } from "@/components/market/share-button";
 import { NearbyPlaces } from "@/components/market/nearby-places";
 import { ReportButton } from "@/components/market/report-button";
 import { SaveButton } from "@/components/market/save-button";
 import { TrueCostCard } from "@/components/market/true-cost-card";
 import { APP_NAME } from "@/lib/brand";
 import { AppError } from "@/lib/errors";
-import { CATEGORY_LABELS, FACILITY_LABELS, VERIFICATION_LABELS, formatDistance, haversineM, type ListingCategory, type ListingFacility } from "@/lib/marketplace";
+import { BADGE_LEVELS, CATEGORY_LABELS, CHECK_LABELS, FACILITY_GROUPS, FACILITY_LABELS, VERIFICATION_LABELS, confirmationAge, formatDistance, haversineM, type ListingCategory, type ListingCheck, type VerificationLevel } from "@/lib/marketplace";
 import { formatKobo } from "@/lib/money";
 import { label } from "@/lib/nigeria";
 import { getActor } from "@/server/auth/current";
 import { communityNotes } from "@/server/services/discovery";
-import { getPublicListing, recordListingView } from "@/server/services/listings";
+import { getPublicListing, recordListingView, similarListings } from "@/server/services/listings";
 import { filterOptions } from "@/server/services/market-ui";
 
 const load = cache(async (id: string) => {
@@ -43,7 +46,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-const PERIOD = { annual: "per year", monthly: "per month", nightly: "per night" } as const;
+const PERIOD = { annual: "per year", quarterly: "per quarter", monthly: "per month", nightly: "per night" } as const;
+const CHECK_METHOD: Record<string, string> = { phone: "by phone", whatsapp: "on WhatsApp", in_person: "in person", email: "by email", documents: "document review", site_visit: "site visit" };
+const PARTNER_KIND: Record<string, string> = { estate_owner: "Estate owner", developer: "Property developer", property_manager: "Property manager" };
+const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
 const TOPIC_LABELS: Record<string, string> = { electricity: "Electricity", water: "Water", roads: "Roads", security: "Security", flooding: "Flooding", transport: "Transport", other: "Other" };
 
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -53,9 +59,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const { listing: l, landlord, viewer } = data;
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   after(() => recordListingView(l.id, actor, ip).catch(() => undefined));
-  const [opts, notes] = await Promise.all([filterOptions(actor), communityNotes(l.address.city, l.address.neighbourhood)]);
-  const v = VERIFICATION_LABELS[l.verification as keyof typeof VERIFICATION_LABELS];
-  const verified = l.verification === "documents_reviewed" || l.verification === "property_verified";
+  const [opts, notes, similar] = await Promise.all([filterOptions(actor), communityNotes(l.address.city, l.address.neighbourhood), similarListings(l.id, actor)]);
+  const v = VERIFICATION_LABELS[l.verification as VerificationLevel] ?? VERIFICATION_LABELS.unverified;
+  const verified = BADGE_LEVELS.includes(l.verification);
+  const confirmed = confirmationAge(l.lastConfirmedAt);
+  const isCommercial = l.category === "commercial";
+  const notStated = <span className="text-ink-400">Not stated</span>;
   const mapUrl = l.point
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${l.point.lng - 0.01},${l.point.lat - 0.007},${l.point.lng + 0.01},${l.point.lat + 0.007}&layer=mapnik${l.pointApproximate ? "" : `&marker=${l.point.lat},${l.point.lng}`}`
     : null;
@@ -70,16 +79,17 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
 
       {l.status !== "published" ? (
         <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
-          {l.status === "let" ? "This home has been let." : l.status === "paused" ? "This listing is paused." : `Status: ${label(l.status)} — only you and Homebase staff can see this page.`}
+          {l.status === "let" ? "This home has been let." : l.status === "paused" ? "This listing is paused." : l.status === "expired" ? "The landlord hasn't confirmed this home is still available recently, so it's hidden from search. It may already be let." : `Status: ${label(l.status)} — only you and Homebase staff can see this page.`}
         </p>
       ) : null}
 
-      <Gallery images={l.images} title={l.title} />
+      <PhotoGallery images={l.images} title={l.title} />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-8">
           <header className="space-y-3">
             <div className="flex flex-wrap gap-2">
+              {l.featured ? <span className="inline-flex items-center gap-1 rounded-full bg-ink-900 px-2.5 py-1 text-xs font-bold text-white"><Star className="size-3.5" aria-hidden /> Featured</span> : null}
               {l.noAgencyFee ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide text-ink-900"><HandCoins className="size-3.5" aria-hidden /> No agency fee</span> : null}
               <span className={verified ? "inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800" : "rounded-full bg-cream-200 px-2.5 py-1 text-xs font-bold text-ink-700"}>
                 {verified ? <BadgeCheck className="size-3.5" aria-hidden /> : null} {v.label}
@@ -94,8 +104,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             </p>
             {l.addressHidden ? <p className="flex items-center gap-1.5 text-xs text-ink-500"><Lock className="size-3.5" aria-hidden /> The street address is shared once your inspection is confirmed.</p> : null}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-ink-700">
-              <span className="inline-flex items-center gap-1.5"><BedDouble className="size-4" aria-hidden /> {l.bedrooms} bedroom{l.bedrooms === 1 ? "" : "s"}</span>
-              <span className="inline-flex items-center gap-1.5"><Bath className="size-4" aria-hidden /> {l.bathrooms} bathroom{l.bathrooms === 1 ? "" : "s"}</span>
+              {!isCommercial ? <span className="inline-flex items-center gap-1.5"><BedDouble className="size-4" aria-hidden /> {l.bedrooms} bedroom{l.bedrooms === 1 ? "" : "s"}</span> : null}
+              <span className="inline-flex items-center gap-1.5"><Bath className="size-4" aria-hidden /> {l.bathrooms} bathroom{l.bathrooms === 1 ? "" : "s"}{l.toilets != null ? ` · ${l.toilets} toilet${l.toilets === 1 ? "" : "s"}` : ""}</span>
               <span className="inline-flex items-center gap-1.5"><Sofa className="size-4" aria-hidden /> {label(l.furnishing)}</span>
               <span className="inline-flex items-center gap-1.5"><Home className="size-4" aria-hidden /> {l.accommodation === "shared" ? "Shared" : "Private"}</span>
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden /> Available {new Date(l.availableFrom) <= new Date() ? "now" : `from ${new Date(l.availableFrom).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}`}</span>
@@ -107,14 +117,50 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-700">{l.description}</p>
           </section>
 
-          {l.facilities.length ? (
-            <section aria-labelledby="fac">
-              <h2 id="fac" className="text-lg font-extrabold text-ink-900">Facilities</h2>
-              <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-ink-700 sm:grid-cols-3">
-                {l.facilities.map((f) => <li key={f} className="rounded-xl bg-white px-3 py-2 ring-1 ring-cream-300">{FACILITY_LABELS[f as ListingFacility] ?? f}</li>)}
-              </ul>
-            </section>
-          ) : null}
+          <section aria-labelledby="specs">
+            <h2 id="specs" className="text-lg font-extrabold text-ink-900">Property details</h2>
+            <dl className="mt-3 grid gap-x-6 rounded-2xl border border-cream-300 bg-white p-4 text-sm sm:grid-cols-2">
+              {([
+                ["Type", CATEGORY_LABELS[l.category as ListingCategory] ?? l.category],
+                ...(!isCommercial ? [["Bedrooms", String(l.bedrooms)]] : []),
+                ["Bathrooms", String(l.bathrooms)],
+                ["Toilets", l.toilets != null ? String(l.toilets) : notStated],
+                ["Furnishing", label(l.furnishing)],
+                ["Private or shared", l.accommodation === "shared" ? "Shared facilities" : "Private"],
+                ["Location", `${l.address.neighbourhood}, ${l.address.lga} LGA`],
+                ["Rent", `${formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")} ${PERIOD[l.pricing.rentPeriod as keyof typeof PERIOD]}${l.pricing.negotiable ? " (negotiable)" : ""}`],
+                ["Available", new Date(l.availableFrom) <= new Date() ? "Now" : `From ${fmtDate(l.availableFrom)}`],
+                ["Price and availability", l.lastConfirmedAt ? `Confirmed ${fmtDate(l.lastConfirmedAt)}${l.lastConfirmedBy === "homebase" ? " by Homebase with the landlord" : " by the landlord"}` : notStated],
+                ["Electricity", l.utilitiesInfo?.electricity ? label(l.utilitiesInfo.electricity) : notStated],
+                ["Water", l.utilitiesInfo?.water ? label(l.utilitiesInfo.water) : notStated],
+              ] as [string, React.ReactNode][]).map(([k, val]) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-cream-200 py-2 last:border-0 sm:[&:nth-last-child(2)]:border-0">
+                  <dt className="text-ink-600">{k}</dt>
+                  <dd className="text-right font-semibold text-ink-900">{val}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section aria-labelledby="fac">
+            <h2 id="fac" className="text-lg font-extrabold text-ink-900">Amenities</h2>
+            {l.facilities.length ? (
+              <div className="mt-3 space-y-3">
+                {FACILITY_GROUPS.map((g) => {
+                  const have = g.items.filter((f) => l.facilities.includes(f));
+                  return have.length ? (
+                    <div key={g.title}>
+                      <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-500">{g.title}</p>
+                      <ul className="grid grid-cols-2 gap-2 text-sm text-ink-700 sm:grid-cols-3">
+                        {have.map((f) => <li key={f} className="rounded-xl bg-white px-3 py-2 ring-1 ring-cream-300">{FACILITY_LABELS[f]}</li>)}
+                      </ul>
+                    </div>
+                  ) : null;
+                })}
+                <p className="text-xs text-ink-500">As stated by the {l.listingType === "authorised_representative" ? "representative" : "landlord"}{l.checks.find((c) => c.check === "inspection")?.at ? " and seen by Homebase during the inspection" : ". Check them when you inspect"}.</p>
+              </div>
+            ) : <p className="mt-2 text-sm text-ink-600">The landlord hasn&apos;t listed any amenities. Ask about power, water and security before you inspect.</p>}
+          </section>
 
           <section aria-labelledby="costs" className="rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
             <h2 id="costs" className="text-lg font-extrabold text-ink-900">What you pay to move in</h2>
@@ -215,12 +261,14 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <div className="rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
             <p className="tabular text-3xl font-extrabold tracking-tight text-ink-900">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}</p>
-            <p className="text-sm text-ink-600">{PERIOD[l.pricing.rentPeriod as keyof typeof PERIOD]}</p>
+            <p className="text-sm text-ink-600">{PERIOD[l.pricing.rentPeriod as keyof typeof PERIOD]}{l.pricing.negotiable ? " · negotiable" : ""}</p>
             <p className="mt-2 text-sm text-ink-700">Total to move in: <strong className="tabular">{formatKobo(l.breakdown.totalKobo).replace(/\.00$/, "")}</strong></p>
+            <p className={confirmed.stale ? "mt-1 text-xs font-semibold text-amber-700" : "mt-1 text-xs text-ink-500"}>{confirmed.label}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {actor ? <SaveButton listingId={l.id} initial={viewer.saved} /> : null}
               <Link href={`/compare?ids=${l.id}`} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Compare</Link>
             </div>
+            <div className="mt-3 border-t border-cream-200 pt-3"><ShareButton title={l.title} path={`/homes/${l.id}`} /></div>
           </div>
           <ListingActions listingId={l.id} title={l.title} viewerRole={actor?.role ?? null} isOwner={viewer.isOwner} status={l.status} />
           {landlord ? (
@@ -228,8 +276,8 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
               <div className="flex items-center gap-3">
                 <span className="grid size-11 place-items-center rounded-full bg-ink-900 text-white"><UserRound className="size-5" aria-hidden /></span>
                 <div>
-                  <p className="font-bold text-ink-900">{landlord.displayName}</p>
-                  <p className="text-xs text-ink-500">{l.listingType === "authorised_representative" ? `Authorised representative${l.representative?.relationship ? ` (${label(l.representative.relationship)})` : ""}` : "Landlord"} · on {APP_NAME} since {new Date(landlord.memberSince).getFullYear()}</p>
+                  <p className="font-bold text-ink-900">{landlord.partner ? landlord.partner.company : landlord.displayName}</p>
+                  <p className="text-xs text-ink-500">{landlord.partner ? `${PARTNER_KIND[landlord.partner.kind] ?? "Partner"} · ` : ""}{l.listingType === "authorised_representative" ? `Authorised representative${l.representative?.relationship ? ` (${label(l.representative.relationship)})` : ""}` : "Landlord"} · on {APP_NAME} since {new Date(landlord.memberSince).getFullYear()}</p>
                 </div>
               </div>
               <ul className="space-y-1 text-sm text-ink-700">
@@ -243,6 +291,17 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           <div className="rounded-2xl border border-cream-300 bg-white p-5 text-sm shadow-card">
             <p className="flex items-center gap-2 font-bold text-ink-900">{verified ? <BadgeCheck className="size-4 text-emerald-700" aria-hidden /> : <Clock className="size-4 text-ink-400" aria-hidden />} {v.label}</p>
             <p className="mt-1 text-ink-600">{v.description}</p>
+            <ul className="mt-3 space-y-2">
+              {l.checks.map((c) => (
+                <li key={c.check} className="flex gap-2">
+                  {c.at ? <BadgeCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-300" aria-hidden />}
+                  <span>
+                    <span className="font-semibold text-ink-900">{CHECK_LABELS[c.check as ListingCheck].title}</span>
+                    <span className="block text-xs text-ink-600">{c.at ? `Checked ${fmtDate(c.at)}${c.method ? ` (${CHECK_METHOD[c.method] ?? c.method})` : ""}` : "Not checked yet"}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
             {l.publishedAt ? <p className="mt-2 text-xs text-ink-500">Listed {new Date(l.publishedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })} · updated {new Date(l.updatedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p> : null}
             <div className="mt-3 border-t border-cream-200 pt-3">
               <ReportButton targetType="listing" targetId={l.id} label="Report this listing" signedIn={Boolean(actor)} />
@@ -250,6 +309,13 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           </div>
         </aside>
       </div>
+
+      {similar.length ? (
+        <section aria-labelledby="similar" className="mt-12">
+          <h2 id="similar" className="mb-4 text-2xl font-extrabold tracking-tight text-ink-900">Similar homes available</h2>
+          <ListingGrid items={similar} canSave={Boolean(actor)} />
+        </section>
+      ) : null}
     </main>
   );
 }
@@ -281,37 +347,3 @@ function UtilitiesInfo({ u }: { u: { electricity?: string | null; electricityBan
   );
 }
 
-function Gallery({ images, title }: { images: { id: string; url: string; caption: string | null }[]; title: string }) {
-  if (!images.length) {
-    return <div className="grid aspect-[16/7] place-items-center rounded-3xl bg-cream-200 text-sm font-semibold text-ink-500">No photos yet</div>;
-  }
-  const [first, ...rest] = images;
-  return (
-    <div className="space-y-2">
-      <div className="grid gap-2 overflow-hidden rounded-3xl lg:grid-cols-[2fr_1fr]">
-        <a href={first!.url} target="_blank" rel="noopener noreferrer" className="block aspect-[4/3] bg-cream-200 lg:aspect-auto lg:h-[460px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={first!.url} alt={first!.caption ?? title} fetchPriority="high" className="size-full object-cover text-transparent" />
-        </a>
-        <div className="hidden grid-rows-2 gap-2 lg:grid">
-          {rest.slice(0, 2).map((img) => (
-            <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block h-[226px] bg-cream-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.caption ?? title} loading="lazy" className="size-full object-cover text-transparent" />
-            </a>
-          ))}
-        </div>
-      </div>
-      {images.length > 1 ? (
-        <div className="flex snap-x gap-2 overflow-x-auto pb-1" aria-label="All photos">
-          {images.map((img, i) => (
-            <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block h-20 w-28 shrink-0 snap-start overflow-hidden rounded-xl bg-cream-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.caption ?? `Photo ${i + 1} of ${title}`} loading="lazy" className="size-full object-cover text-transparent" />
-            </a>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}

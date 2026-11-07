@@ -33,6 +33,7 @@ export default async function LandlordLayout({ children }: { children: React.Rea
     { href: "/landlord/documents", label: "Documents", icon: "documents" },
     { href: "/landlord/reports", label: "Financial reports", icon: "reports" },
     { href: "/landlord/verification", label: "Verification", icon: "verification" },
+    { href: "/landlord/partner", label: "Partner & bulk import", icon: "partner" },
     { href: "/landlord/notifications", label: "Notifications", icon: "notifications", badge: notifications },
     { href: "/landlord/settings", label: "Settings", icon: "settings" },
   ];

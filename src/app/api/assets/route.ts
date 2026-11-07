@@ -17,7 +17,7 @@ const meta = z.object({
 });
 
 /** Multipart upload. Type, size and content are validated server-side; the stored key is generated. */
-export const POST = authed({ roles: ["landlord", "tenant"], rateLimit: RULES.upload }, async ({ req, actor }) => {
+export const POST = authed({ roles: ["landlord", "tenant", "admin"], rateLimit: RULES.upload }, async ({ req, actor }) => {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_UPLOAD_BYTES + 64 * 1024) throw errors.tooLarge("Files must be 4 MB or smaller");
   let form: FormData;

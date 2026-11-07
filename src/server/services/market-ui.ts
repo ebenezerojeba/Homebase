@@ -35,11 +35,13 @@ export function toQueryString(params: Record<string, string>, override: Record<s
 /** Dropdown data for the search filters. Never includes income — only whether one is saved. */
 export async function filterOptions(actor: Actor | null) {
   await connectDb();
-  const [zones, workplaces, institutions, profile] = await Promise.all([
+  const { neighbourhoodsByLga } = await import("./locations");
+  const [zones, workplaces, institutions, profile, byLga] = await Promise.all([
     CommuteZone.find({}).sort({ name: 1 }).select("name").lean(),
     CommuteWorkplace.find({}).sort({ promoted: -1, name: 1 }).select("name zoneId").lean(),
     Institution.find({ state: { $in: LAUNCH_STATES } }).sort({ shortName: 1 }).select("slug name shortName city state").lean(),
     actor ? UserCommuteProfile.findOne({ userId: actor.userId }).select("+monthlyIncomeNaira workplaceZoneId").lean() : null,
+    neighbourhoodsByLga(),
   ]);
   return {
     zones: zones.map((z) => ({ id: z._id.toString(), name: z.name })),
@@ -48,5 +50,6 @@ export async function filterOptions(actor: Actor | null) {
     signedIn: Boolean(actor),
     hasIncome: Boolean(profile?.monthlyIncomeNaira),
     savedWorkplaceZoneId: profile?.workplaceZoneId?.toString() ?? null,
+    neighbourhoods: [...new Set(Object.values(byLga).flat())].sort(),
   };
 }
