@@ -1,3 +1,4 @@
+import { LAUNCH_STATES } from "@/lib/launch";
 import { BedSingle } from "lucide-react";
 import Link from "next/link";
 import { RoomApplicationActions, RoomPhotos, RoomShareForm, RoomStatusButtons } from "@/components/market/room-share-ui";
@@ -21,7 +22,7 @@ export default async function TenantRooms({ searchParams }: { searchParams: Prom
   const thumbs = await imageUrls(mine.flatMap((r) => r.imageAssetIds), 240);
   await connectDb();
   const editing = edit ? mine.find((r) => r._id.toString() === edit) : null;
-  const [zones, insts] = editing ? await Promise.all([CommuteZone.find({}).sort({ name: 1 }).select("name").lean(), Institution.find({}).sort({ shortName: 1 }).select("shortName").lean()]) : [[], []];
+  const [zones, insts] = editing ? await Promise.all([CommuteZone.find({}).sort({ name: 1 }).select("name").lean(), Institution.find({ state: { $in: LAUNCH_STATES } }).sort({ shortName: 1 }).select("shortName").lean()]) : [[], []];
 
   return (
     <>

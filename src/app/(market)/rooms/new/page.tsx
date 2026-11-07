@@ -1,3 +1,4 @@
+import { LAUNCH_STATES } from "@/lib/launch";
 import { redirect } from "next/navigation";
 import { RoomShareForm } from "@/components/market/room-share-ui";
 import { getActor } from "@/server/auth/current";
@@ -11,7 +12,7 @@ export default async function NewRoomPage() {
   if (!actor) redirect("/login?next=/rooms/new");
   if (actor.role !== "tenant") redirect("/rooms");
   await connectDb();
-  const [zones, insts] = await Promise.all([CommuteZone.find({}).sort({ name: 1 }).select("name").lean(), Institution.find({}).sort({ shortName: 1 }).select("shortName").lean()]);
+  const [zones, insts] = await Promise.all([CommuteZone.find({}).sort({ name: 1 }).select("name").lean(), Institution.find({ state: { $in: LAUNCH_STATES } }).sort({ shortName: 1 }).select("shortName").lean()]);
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <div>

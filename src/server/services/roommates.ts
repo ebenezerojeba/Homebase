@@ -4,6 +4,7 @@ import { z } from "zod";
 import { errors, isDuplicateKeyError } from "@/lib/errors";
 import { LISTING_CATEGORIES } from "@/lib/marketplace";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES, NOT_IN_LAUNCH_AREA, isLaunchState } from "@/lib/launch";
 import { matchRoommates, type MatchProfile } from "@/lib/roommate-match";
 import { isoDate, objectId, requiredText, shortText } from "@/lib/validation";
 import { parseISODate } from "@/lib/dates";
@@ -368,7 +369,7 @@ export const roomShareInput = z.object({
   roomType: z.enum(["private_room", "shared_room", "ensuite_room"]),
   contributionNaira: z.number().int().min(1).max(100_000_000),
   contributionPeriod: z.enum(["monthly", "annual"]),
-  address: z.object({ state: z.enum(NIGERIAN_STATES), city: requiredText(80), lga: requiredText(80), neighbourhood: requiredText(80) }),
+  address: z.object({ state: z.enum(NIGERIAN_STATES).refine(isLaunchState, NOT_IN_LAUNCH_AREA), city: requiredText(80), lga: requiredText(80), neighbourhood: requiredText(80) }),
   commuteZoneId: objectId.nullable().optional(),
   institutionId: objectId.nullable().optional(),
   sharedFacilities: z.array(z.string().trim().min(2).max(40)).max(15).default([]),
@@ -426,7 +427,7 @@ export const roomSearchQuery = z.object({
 
 export async function searchRoomShares(q: z.infer<typeof roomSearchQuery>) {
   await connectDb();
-  const filter: Record<string, unknown> = { status: "published" };
+  const filter: Record<string, unknown> = { status: "published", "address.state": { $in: LAUNCH_STATES } };
   if (q.city) filter["address.city"] = { $regex: `^${q.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" };
   if (q.state) filter["address.state"] = q.state;
   if (q.institution) filter.institutionId = q.institution;

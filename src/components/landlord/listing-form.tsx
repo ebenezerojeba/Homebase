@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { CATEGORY_LABELS, FACILITY_LABELS, LISTING_CATEGORIES, LISTING_FACILITIES } from "@/lib/marketplace";
 import { formatKobo } from "@/lib/money";
-import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES, LAUNCH_AREA_LABEL } from "@/lib/launch";
 import { moveInBreakdown } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
@@ -223,7 +223,7 @@ export function ListingForm({ id, initial, zones }: { id?: string; initial?: Lis
 
       <Section title="Location">
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className={lbl}>State<select value={v.state} onChange={(e) => set("state", e.target.value)} className={ctl}>{NIGERIAN_STATES.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label className={lbl}>State<select value={v.state} onChange={(e) => set("state", e.target.value)} className={ctl}>{LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}</select><span className="mt-1 block text-xs font-normal text-ink-500">Homebase is open in {LAUNCH_AREA_LABEL} for now.</span>{err("state")}</label>
           <label className={lbl}>City<input value={v.city} onChange={(e) => set("city", e.target.value)} required className={ctl} />{err("city")}</label>
           <label className={lbl}>LGA<input value={v.lga} onChange={(e) => set("lga", e.target.value)} required className={ctl} />{err("lga")}</label>
           <label className={lbl}>Neighbourhood<input value={v.neighbourhood} onChange={(e) => set("neighbourhood", e.target.value)} required className={ctl} />{err("neighbourhood")}</label>

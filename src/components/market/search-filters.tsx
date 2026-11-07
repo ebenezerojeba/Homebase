@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABELS, FACILITY_LABELS, LISTING_CATEGORIES, LISTING_FACILITIES } from "@/lib/marketplace";
-import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES } from "@/lib/launch";
 import { IncomeControl } from "./income-control";
 
 const ctl = "block h-11 w-full rounded-xl border border-cream-300 bg-white px-3 text-sm text-ink-900 focus:border-emerald-600 focus:outline-none focus:ring-3 focus:ring-emerald-600/15";
@@ -30,16 +30,18 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
           <span className="mb-1 block text-xs font-semibold text-ink-600">Search</span>
           <input name="q" defaultValue={v("q")} placeholder="Area, street, keyword" className={ctl} />
         </label>
-        <label>
-          <span className="mb-1 block text-xs font-semibold text-ink-600">State</span>
-          <select name="state" defaultValue={v("state")} className={ctl}>
-            <option value="">Any state</option>
-            {NIGERIAN_STATES.map((s) => <option key={s}>{s}</option>)}
-          </select>
-        </label>
+        {LAUNCH_STATES.length > 1 ? (
+          <label>
+            <span className="mb-1 block text-xs font-semibold text-ink-600">State</span>
+            <select name="state" defaultValue={v("state")} className={ctl}>
+              <option value="">Any state</option>
+              {LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+        ) : null}
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">City / LGA</span>
-          <input name="city" defaultValue={v("city")} placeholder="e.g. Lagos" className={ctl} />
+          <input name="city" defaultValue={v("city")} placeholder="e.g. Ikeja" className={ctl} />
         </label>
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Neighbourhood</span>

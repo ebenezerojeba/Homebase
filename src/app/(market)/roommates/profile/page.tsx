@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LAUNCH_STATES } from "@/lib/launch";
 import { redirect } from "next/navigation";
 import { RoommateProfileForm } from "@/components/market/roommate-profile-form";
 import { getActor } from "@/server/auth/current";
@@ -30,7 +31,7 @@ export default async function RoommateProfileEditPage() {
         bio: p.bio ?? "",
       }
     : null;
-  const institutions = await (await import("@/server/models")).Institution.find({}).sort({ shortName: 1 }).select("name shortName").lean();
+  const institutions = await (await import("@/server/models")).Institution.find({ state: { $in: LAUNCH_STATES } }).sort({ shortName: 1 }).select("name shortName").lean();
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <div>

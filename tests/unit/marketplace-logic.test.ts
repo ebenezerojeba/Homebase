@@ -146,3 +146,20 @@ describe("media links", () => {
     expect(safeTourUrl("https://evil.example/tour")).toBeNull();
   });
 });
+
+describe("Lagos launch", () => {
+  it("only accepts listings and room shares in launch states", async () => {
+    const { listingInput } = await import("@/server/services/listings");
+    const { roomShareInput } = await import("@/server/services/roommates");
+    const { LAUNCH_STATES, isLaunchState } = await import("@/lib/launch");
+    expect(LAUNCH_STATES).toEqual(["Lagos"]);
+    expect(isLaunchState("Lagos")).toBe(true);
+    expect(isLaunchState("Oyo")).toBe(false);
+    const address = (state: string) => ({ state, city: "Ibadan", lga: "Ibadan North", neighbourhood: "Bodija" });
+    const listingShape = listingInput.safeParse({ address: address("Oyo") });
+    expect(listingShape.success).toBe(false);
+    expect(JSON.stringify(listingShape.error?.issues)).toContain("only open in Lagos");
+    const room = roomShareInput.safeParse({ address: address("Oyo") });
+    expect(JSON.stringify(room.error?.issues)).toContain("only open in Lagos");
+  });
+});

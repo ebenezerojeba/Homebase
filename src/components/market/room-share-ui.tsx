@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
-import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES } from "@/lib/launch";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -110,7 +110,7 @@ export function RoomShareForm({ id, initial, zones, institutions }: { id?: strin
       </section>
       <section className="grid gap-4 rounded-2xl border border-cream-300 bg-white p-5 sm:grid-cols-2">
         <label className={lbl}>State
-          <select value={v.state} onChange={(e) => set("state", e.target.value)} className={ctl}>{NIGERIAN_STATES.map((s) => <option key={s}>{s}</option>)}</select>
+          <select value={v.state} onChange={(e) => set("state", e.target.value)} className={ctl}>{LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
         <label className={lbl}>City<input value={v.city} onChange={(e) => set("city", e.target.value)} required className={ctl} /></label>
         <label className={lbl}>LGA<input value={v.lga} onChange={(e) => set("lga", e.target.value)} required className={ctl} /></label>

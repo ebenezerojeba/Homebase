@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { errors, isDuplicateKeyError } from "@/lib/errors";
 import { LISTING_CATEGORIES, LISTING_FACILITIES, safeTourUrl, videoEmbedUrl } from "@/lib/marketplace";
 import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES, NOT_IN_LAUNCH_AREA, isLaunchState } from "@/lib/launch";
 import { annualRentKobo, moveInBreakdown, monthlyUtilitiesKobo, qualifiesNoAgencyFee } from "@/lib/pricing";
 import { affordabilityLabel } from "@/lib/true-cost";
 import { isoDate, objectId, requiredText, shortText } from "@/lib/validation";
@@ -51,7 +52,7 @@ export const listingInput = z
     description: requiredText(5000, "Describe the property").pipe(z.string().min(40, "Describe the property in at least 40 characters")),
     category: z.enum(LISTING_CATEGORIES),
     address: z.object({
-      state: z.enum(NIGERIAN_STATES),
+      state: z.enum(NIGERIAN_STATES).refine(isLaunchState, NOT_IN_LAUNCH_AREA),
       city: requiredText(80),
       lga: requiredText(80),
       neighbourhood: requiredText(80, "Enter the neighbourhood"),
@@ -429,13 +430,13 @@ export async function searchListings(q: SearchQuery, actor: Actor | null): Retur
 
 async function runSearch(q: SearchQuery, actor: Actor | null, useTextIndex: boolean) {
   await connectDb();
-  const match: Record<string, unknown> = { status: "published" };
+  const match: Record<string, unknown> = { status: "published", "address.state": { $in: LAUNCH_STATES } };
   if (q.q && useTextIndex) match.$text = { $search: q.q };
   else if (q.q) {
     const re = { $regex: escapeRe(q.q), $options: "i" };
     match.$and = [{ $or: [{ title: re }, { description: re }, { "address.neighbourhood": re }, { "address.city": re }] }];
   }
-  if (q.state) match["address.state"] = q.state;
+  if (q.state) match["address.state"] = isLaunchState(q.state) ? q.state : "__none__";
   if (q.city) match["address.city"] = ci(q.city);
   if (q.lga) match["address.lga"] = ci(q.lga);
   if (q.neighbourhood) match["address.neighbourhood"] = { $regex: escapeRe(q.neighbourhood), $options: "i" };
@@ -478,7 +479,7 @@ async function runSearch(q: SearchQuery, actor: Actor | null, useTextIndex: bool
 
   // Fast path for true-cost sorting: read the cache index in true-cost order, then load just one page of listings.
   if (workplace && q.sort === "true_cost") {
-    const listingFiltered = Object.keys(match).length > 1; // more than { status: "published" }
+    const listingFiltered = Object.keys(match).length > 2 || q.state != null; // more than status + launch states
     const ids = listingFiltered ? await Listing.find(match).distinct("_id") : null;
     const cacheMatch: Record<string, unknown> = { workplaceZoneId: workplace._id, trueCostTypicalKobo: { $ne: null } };
     if (ids) cacheMatch.propertyId = { $in: ids };

@@ -5,14 +5,14 @@ import { ListingGrid } from "@/components/market/listing-card";
 import { buttonClass } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
 import { CATEGORY_LABELS, LISTING_CATEGORIES } from "@/lib/marketplace";
-import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_AREA_LABEL, LAUNCH_STATES } from "@/lib/launch";
 import { getActor } from "@/server/auth/current";
 import { searchListings, searchQuery } from "@/server/services/listings";
 import { filterOptions } from "@/server/services/market-ui";
 
 export const metadata: Metadata = {
   title: `${APP_NAME} — rent directly from landlords, no agency fees`,
-  description: "Find homes, student housing, rooms and roommates in Nigeria. Rent directly from landlords with a clear cost breakdown and no tenant agency fees.",
+  description: "Find homes, student housing, rooms and roommates in Lagos. Rent directly from landlords with a clear cost breakdown and no tenant agency fees.",
 };
 
 const tools = [
@@ -31,20 +31,24 @@ export default async function Home() {
         <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-emerald-600/20 blur-3xl" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-12 sm:px-6 lg:pb-20 lg:pt-16">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-500">
-            <HandCoins className="size-3.5" aria-hidden /> No agency fees for tenants
+            <HandCoins className="size-3.5" aria-hidden /> Now live in {LAUNCH_AREA_LABEL} · No agency fees for tenants
           </p>
           <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-6xl">Rent directly from the landlord.</h1>
           <p className="mt-4 max-w-2xl text-lg text-ink-300">
-            Homes, student housing, rooms and roommates across Nigeria — every cost shown upfront, and the true monthly cost including your commute.
+            Homes, student housing, rooms and roommates in {LAUNCH_AREA_LABEL} — every cost shown upfront, and the true monthly cost including your commute.
           </p>
-          <form action="/homes" method="get" className="mt-8 grid max-w-4xl gap-2 rounded-2xl bg-white p-2 shadow-pop sm:grid-cols-[1fr_180px_180px_auto]" role="search" aria-label="Find a home">
+          <form action="/homes" method="get" className={`mt-8 grid max-w-4xl gap-2 rounded-2xl bg-white p-2 shadow-pop ${LAUNCH_STATES.length > 1 ? "sm:grid-cols-[1fr_180px_180px_auto]" : "sm:grid-cols-[1fr_200px_auto]"}`} role="search" aria-label="Find a home">
             <label className="sr-only" htmlFor="hero-q">Area or keyword</label>
-            <input id="hero-q" name="q" placeholder="Area, neighbourhood or keyword" className="h-12 rounded-xl px-4 text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-3 focus:ring-emerald-600/20" />
-            <label className="sr-only" htmlFor="hero-state">State</label>
-            <select id="hero-state" name="state" defaultValue="" className="h-12 rounded-xl border border-cream-200 bg-white px-3 text-sm text-ink-900">
-              <option value="">Any state</option>
-              {NIGERIAN_STATES.map((s) => <option key={s}>{s}</option>)}
-            </select>
+            <input id="hero-q" name="q" placeholder="Area in Lagos, e.g. Yaba, Lekki, Ikeja" className="h-12 rounded-xl px-4 text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-3 focus:ring-emerald-600/20" />
+            {LAUNCH_STATES.length > 1 ? (
+              <>
+                <label className="sr-only" htmlFor="hero-state">State</label>
+                <select id="hero-state" name="state" defaultValue="" className="h-12 rounded-xl border border-cream-200 bg-white px-3 text-sm text-ink-900">
+                  <option value="">Any state</option>
+                  {LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </>
+            ) : null}
             <label className="sr-only" htmlFor="hero-cat">Type</label>
             <select id="hero-cat" name="category" defaultValue="" className="h-12 rounded-xl border border-cream-200 bg-white px-3 text-sm text-ink-900">
               <option value="">Any type</option>

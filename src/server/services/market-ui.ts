@@ -1,4 +1,5 @@
 import "server-only";
+import { LAUNCH_STATES } from "@/lib/launch";
 import type { Actor } from "@/server/auth/actor";
 import { connectDb } from "@/server/db";
 import { CommuteZone, CommuteWorkplace, Institution, UserCommuteProfile } from "@/server/models";
@@ -37,7 +38,7 @@ export async function filterOptions(actor: Actor | null) {
   const [zones, workplaces, institutions, profile] = await Promise.all([
     CommuteZone.find({}).sort({ name: 1 }).select("name").lean(),
     CommuteWorkplace.find({}).sort({ promoted: -1, name: 1 }).select("name zoneId").lean(),
-    Institution.find({}).sort({ shortName: 1 }).select("slug name shortName city state").lean(),
+    Institution.find({ state: { $in: LAUNCH_STATES } }).sort({ shortName: 1 }).select("slug name shortName city state").lean(),
     actor ? UserCommuteProfile.findOne({ userId: actor.userId }).select("+monthlyIncomeNaira workplaceZoneId").lean() : null,
   ]);
   return {

@@ -5,7 +5,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/misc";
 import { APP_NAME } from "@/lib/brand";
 import { formatKobo } from "@/lib/money";
-import { NIGERIAN_STATES } from "@/lib/nigeria";
+import { LAUNCH_STATES } from "@/lib/launch";
 import { getActor } from "@/server/auth/current";
 import { flattenParams, toQueryString, type RawParams } from "@/server/services/market-ui";
 import { roomSearchQuery, searchRoomShares } from "@/server/services/roommates";
@@ -34,7 +34,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
       </div>
       <form method="get" className="grid gap-3 rounded-2xl border border-cream-300 bg-white p-4 sm:grid-cols-5">
         <label className="text-xs font-semibold text-ink-600">State
-          <select name="state" defaultValue={sp.state ?? ""} className="mt-1 h-11 w-full rounded-xl border border-cream-300 bg-white px-3 text-sm font-normal"><option value="">Any</option>{NIGERIAN_STATES.map((s) => <option key={s}>{s}</option>)}</select>
+          <select name="state" defaultValue={sp.state ?? ""} className="mt-1 h-11 w-full rounded-xl border border-cream-300 bg-white px-3 text-sm font-normal"><option value="">Any</option>{LAUNCH_STATES.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
         <label className="text-xs font-semibold text-ink-600">City<input name="city" defaultValue={sp.city ?? ""} className="mt-1 h-11 w-full rounded-xl border border-cream-300 px-3 text-sm font-normal" /></label>
         <label className="text-xs font-semibold text-ink-600">Room type
