@@ -3,8 +3,11 @@
  * Usage: npx tsx --env-file=.env.local scripts/create-admin.ts admin@example.com "Admin Name"
  * The password is read from ADMIN_PASSWORD so it never appears in shell history arguments.
  */
+import dns from "node:dns";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+
+if (process.env.DNS_SERVERS) dns.setServers(process.env.DNS_SERVERS.split(","));
 
 async function main() {
   const [email, name] = process.argv.slice(2);
