@@ -135,3 +135,22 @@ Vercel → Deployments → promote the previous deployment (instant). Because sc
 - [ ] Incident-response contacts filled in (SECURITY.md)
 - [ ] `npm audit` reviewed; dependencies up to date
 - [ ] Pilot with a small number of landlords before broader launch
+
+## 11. Upgrading to Homebase 2.0 (marketplace)
+
+The upgrade is additive. No collection or document is deleted; old tenancy conversations keep working.
+
+1. **Back up first**: take an on-demand Atlas snapshot.
+2. **Migrate** (from a machine with production env vars in `.env.production.local`, never committed):
+   `DNS_SERVERS=8.8.8.8,1.1.1.1 npx tsx --env-file=.env.production.local scripts/migrate-2-0.ts`
+   - tags existing conversations as `kind: "tenancy"`;
+   - replaces the old full unique index `conversations.tenancyId_1_tenantId_1` with a partial one (dropping an index removes no data);
+   - creates all new indexes (including the text and 2dsphere search indexes);
+   - upserts the list of Nigerian institutions (factual names, approximate campus points).
+   Running it twice is safe. If it hasn't run yet, keyword search still works (it falls back to a slower match), but run it before announcing the release.
+3. **Admin permissions**: `npx tsx --env-file=.env.production.local scripts/grant-admin.ts you@example.com all` (or a subset such as `moderation,verification,commute_data`).
+4. **Deploy** the branch. No new environment variables are required.
+5. **Commute data**: production starts with **no** zones or fares, on purpose. Estimated fares are never seeded into production. Until an admin adds them in **Admin → Commute data**, the true-cost calculator says commute areas aren't set up yet and listings show rent and utilities only. Every fare change there is audit-logged with before/after values and updates search immediately.
+6. **Smoke test**: `/`, `/homes`, create a listing as a landlord and publish it (or approve it in Admin → Listing moderation), book an inspection as a renter, and check `/api/health`.
+
+New daily jobs (same cron): inspection reminders, saved-search alerts, verification-document purge after the retention window, and a commute-cache rebuild.

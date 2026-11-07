@@ -26,6 +26,7 @@ async function main() {
     email: email.toLowerCase(),
     passwordHash: await bcrypt.hash(password, 12),
     role: "admin",
+    adminPermissions: ["users", "moderation", "verification", "commute_data", "analytics", "payments_view"],
     emailVerifiedAt: now,
     status: "active",
     emailOptOut: [],

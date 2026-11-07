@@ -15,6 +15,8 @@ export function proxy(request: NextRequest) {
     "img-src 'self' blob: data: https://res.cloudinary.com",
     "font-src 'self'",
     "connect-src 'self'",
+    // Embedded walkthrough videos and the OpenStreetMap location map.
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.openstreetmap.org",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

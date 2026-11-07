@@ -1,0 +1,317 @@
+import { BadgeCheck, Bath, BedDouble, CalendarDays, Clock, GraduationCap, HandCoins, Home, Lock, MapPin, ShieldCheck, Sofa, UserRound, View } from "lucide-react";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { cache } from "react";
+import { CommunityNoteForm } from "@/components/market/community-note-form";
+import { ListingActions } from "@/components/market/listing-actions";
+import { NearbyPlaces } from "@/components/market/nearby-places";
+import { ReportButton } from "@/components/market/report-button";
+import { SaveButton } from "@/components/market/save-button";
+import { TrueCostCard } from "@/components/market/true-cost-card";
+import { APP_NAME } from "@/lib/brand";
+import { AppError } from "@/lib/errors";
+import { CATEGORY_LABELS, FACILITY_LABELS, VERIFICATION_LABELS, formatDistance, haversineM, type ListingCategory, type ListingFacility } from "@/lib/marketplace";
+import { formatKobo } from "@/lib/money";
+import { label } from "@/lib/nigeria";
+import { getActor } from "@/server/auth/current";
+import { communityNotes } from "@/server/services/discovery";
+import { getPublicListing, recordListingView } from "@/server/services/listings";
+import { filterOptions } from "@/server/services/market-ui";
+
+const load = cache(async (id: string) => {
+  const actor = await getActor();
+  try {
+    return { actor, data: await getPublicListing(id, actor) };
+  } catch (e) {
+    if (e instanceof AppError && (e.status === 404 || e.status === 400)) return { actor, data: null };
+    throw e;
+  }
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { data } = await load((await params).id);
+  if (!data) return { title: `Listing not found — ${APP_NAME}` };
+  const l = data.listing;
+  return {
+    title: `${l.title} — ${l.address.neighbourhood}, ${l.address.city} | ${APP_NAME}`,
+    description: l.description.slice(0, 160),
+    robots: l.status === "published" ? undefined : { index: false },
+    openGraph: l.images[0] ? { images: [{ url: l.images[0].url }] } : undefined,
+  };
+}
+
+const PERIOD = { annual: "per year", monthly: "per month", nightly: "per night" } as const;
+const TOPIC_LABELS: Record<string, string> = { electricity: "Electricity", water: "Water", roads: "Roads", security: "Security", flooding: "Flooding", transport: "Transport", other: "Other" };
+
+export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { actor, data } = await load(id);
+  if (!data) notFound();
+  const { listing: l, landlord, viewer } = data;
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  after(() => recordListingView(l.id, actor, ip).catch(() => undefined));
+  const [opts, notes] = await Promise.all([filterOptions(actor), communityNotes(l.address.city, l.address.neighbourhood)]);
+  const v = VERIFICATION_LABELS[l.verification as keyof typeof VERIFICATION_LABELS];
+  const verified = l.verification === "documents_reviewed" || l.verification === "property_verified";
+  const mapUrl = l.point
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${l.point.lng - 0.01},${l.point.lat - 0.007},${l.point.lng + 0.01},${l.point.lat + 0.007}&layer=mapnik${l.pointApproximate ? "" : `&marker=${l.point.lat},${l.point.lng}`}`
+    : null;
+
+  return (
+    <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <nav className="mb-4 text-sm text-ink-500" aria-label="Breadcrumb">
+        <Link href="/homes" className="hover:text-ink-900">Homes</Link> <span aria-hidden>/</span>{" "}
+        <Link href={`/homes?state=${encodeURIComponent(l.address.state)}`} className="hover:text-ink-900">{l.address.state}</Link> <span aria-hidden>/</span>{" "}
+        <Link href={`/homes?city=${encodeURIComponent(l.address.city)}`} className="hover:text-ink-900">{l.address.city}</Link>
+      </nav>
+
+      {l.status !== "published" ? (
+        <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
+          {l.status === "let" ? "This home has been let." : l.status === "paused" ? "This listing is paused." : `Status: ${label(l.status)} — only you and Homebase staff can see this page.`}
+        </p>
+      ) : null}
+
+      <Gallery images={l.images} title={l.title} />
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-8">
+          <header className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {l.noAgencyFee ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide text-ink-900"><HandCoins className="size-3.5" aria-hidden /> No agency fee</span> : null}
+              <span className={verified ? "inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800" : "rounded-full bg-cream-200 px-2.5 py-1 text-xs font-bold text-ink-700"}>
+                {verified ? <BadgeCheck className="size-3.5" aria-hidden /> : null} {v.label}
+              </span>
+              <span className="rounded-full bg-cream-200 px-2.5 py-1 text-xs font-bold text-ink-700">{CATEGORY_LABELS[l.category as ListingCategory] ?? l.category}</span>
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">{l.title}</h1>
+            <p className="flex items-center gap-1.5 text-ink-600">
+              <MapPin className="size-4" aria-hidden />
+              {l.address.line1 ? `${l.address.line1}, ` : null}
+              {l.address.neighbourhood}, {l.address.lga ? `${l.address.lga}, ` : ""}{l.address.city}, {l.address.state}
+            </p>
+            {l.addressHidden ? <p className="flex items-center gap-1.5 text-xs text-ink-500"><Lock className="size-3.5" aria-hidden /> The street address is shared once your inspection is confirmed.</p> : null}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-ink-700">
+              <span className="inline-flex items-center gap-1.5"><BedDouble className="size-4" aria-hidden /> {l.bedrooms} bedroom{l.bedrooms === 1 ? "" : "s"}</span>
+              <span className="inline-flex items-center gap-1.5"><Bath className="size-4" aria-hidden /> {l.bathrooms} bathroom{l.bathrooms === 1 ? "" : "s"}</span>
+              <span className="inline-flex items-center gap-1.5"><Sofa className="size-4" aria-hidden /> {label(l.furnishing)}</span>
+              <span className="inline-flex items-center gap-1.5"><Home className="size-4" aria-hidden /> {l.accommodation === "shared" ? "Shared" : "Private"}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden /> Available {new Date(l.availableFrom) <= new Date() ? "now" : `from ${new Date(l.availableFrom).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}`}</span>
+            </div>
+          </header>
+
+          <section aria-labelledby="desc">
+            <h2 id="desc" className="text-lg font-extrabold text-ink-900">About this home</h2>
+            <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-700">{l.description}</p>
+          </section>
+
+          {l.facilities.length ? (
+            <section aria-labelledby="fac">
+              <h2 id="fac" className="text-lg font-extrabold text-ink-900">Facilities</h2>
+              <ul className="mt-3 grid grid-cols-2 gap-2 text-sm text-ink-700 sm:grid-cols-3">
+                {l.facilities.map((f) => <li key={f} className="rounded-xl bg-white px-3 py-2 ring-1 ring-cream-300">{FACILITY_LABELS[f as ListingFacility] ?? f}</li>)}
+              </ul>
+            </section>
+          ) : null}
+
+          <section aria-labelledby="costs" className="rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+            <h2 id="costs" className="text-lg font-extrabold text-ink-900">What you pay to move in</h2>
+            <p className="text-sm text-ink-600">Every charge the landlord has declared. If anyone asks for a fee that isn&apos;t listed here, please report it.</p>
+            <dl className="mt-4 divide-y divide-cream-200 text-sm">
+              {l.breakdown.lines.map((line) => (
+                <div key={line.label} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-ink-700">{line.label}</dt>
+                  <dd className="tabular font-semibold text-ink-900">{formatKobo(line.amountKobo)}</dd>
+                </div>
+              ))}
+              {l.noAgencyFee ? (
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-ink-700">Agency fee</dt>
+                  <dd className="font-bold text-emerald-700">₦0 — none</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4 pt-3">
+                <dt className="font-bold text-ink-900">Total to move in</dt>
+                <dd className="tabular text-lg font-extrabold text-ink-900">{formatKobo(l.breakdown.totalKobo)}</dd>
+              </div>
+            </dl>
+            <UtilitiesInfo u={l.utilitiesInfo} />
+            {l.utilitiesMonthlyKobo != null ? <p className="mt-2 text-sm text-ink-600">Estimated monthly running costs (utilities and charges): <strong className="tabular text-ink-900">{formatKobo(l.utilitiesMonthlyKobo)}</strong></p> : null}
+            <p className="mt-3 text-xs text-ink-500">Homebase doesn&apos;t collect rent or deposits for listings. Pay the landlord only after inspecting and confirming ownership.</p>
+          </section>
+
+          {l.pricing.rentPeriod !== "nightly" ? (
+            <TrueCostCard listingId={l.id} places={{ zones: opts.zones, workplaces: opts.workplaces }} signedIn={Boolean(actor)} defaultZoneId={opts.savedWorkplaceZoneId} hasIncome={opts.hasIncome} />
+          ) : null}
+
+          {l.videoEmbed || l.tourUrl || l.floorPlans.length ? (
+            <section aria-labelledby="virtual" className="space-y-4">
+              <h2 id="virtual" className="text-lg font-extrabold text-ink-900">Virtual viewing</h2>
+              {l.videoEmbed ? (
+                <div className="aspect-video overflow-hidden rounded-2xl bg-ink-900">
+                  <iframe src={l.videoEmbed} title={`Video walkthrough of ${l.title}`} className="size-full" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" />
+                </div>
+              ) : null}
+              {l.tourUrl ? (
+                <a href={l.tourUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-2 rounded-xl border border-cream-300 bg-white px-4 py-3 text-sm font-semibold text-ink-800 hover:bg-cream-50">
+                  <View className="size-4" aria-hidden /> Open 360° tour (opens in a new tab)
+                </a>
+              ) : null}
+              {l.floorPlans.length ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {l.floorPlans.map((p, i) => (
+                    <a key={p.id} href={p.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-cream-300 bg-white">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.url} alt={`Floor plan ${i + 1}`} loading="lazy" className="w-full object-contain" />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          <section aria-labelledby="area" className="space-y-4">
+            <h2 id="area" className="text-lg font-extrabold text-ink-900">The area</h2>
+            {mapUrl ? (
+              <div className="overflow-hidden rounded-2xl border border-cream-300">
+                <iframe src={mapUrl} title={`Map of ${l.address.neighbourhood}`} className="h-72 w-full" loading="lazy" referrerPolicy="no-referrer" />
+                <p className="bg-white px-3 py-2 text-xs text-ink-500">{l.pointApproximate ? "Approximate area only. The exact location is shared after a confirmed inspection." : "Exact location."} Map © OpenStreetMap contributors.</p>
+              </div>
+            ) : null}
+            {l.institutions.length && l.point ? (
+              <ul className="space-y-1 text-sm text-ink-700">
+                {l.institutions.map((i) => (
+                  <li key={i.id} className="flex items-center gap-2"><GraduationCap className="size-4 text-ink-400" aria-hidden /> About {formatDistance(haversineM(l.point!, i))} from {i.name} (straight line, approximate)</li>
+                ))}
+              </ul>
+            ) : null}
+            {l.commuteZone ? <p className="text-sm text-ink-600">Commute area: <strong className="text-ink-900">{l.commuteZone.name}</strong></p> : null}
+            <div className="rounded-2xl border border-cream-300 bg-white p-5">
+              <h3 className="mb-3 font-bold text-ink-900">Nearby</h3>
+              <NearbyPlaces listingId={l.id} />
+            </div>
+            <div className="rounded-2xl border border-cream-300 bg-white p-5">
+              <h3 className="font-bold text-ink-900">What residents say about {l.address.neighbourhood}</h3>
+              <p className="text-xs text-ink-500">Community notes are personal experiences shared by Homebase users. They aren&apos;t verified.</p>
+              {notes.length ? (
+                <ul className="mt-3 space-y-3">
+                  {notes.map((n) => (
+                    <li key={n._id.toString()} className="rounded-xl bg-cream-50 p-3 text-sm">
+                      <p className="text-xs font-bold uppercase tracking-wide text-ink-500">{TOPIC_LABELS[n.topic] ?? n.topic} · {new Date(n.createdAt).toLocaleDateString("en-NG", { month: "short", year: "numeric" })}</p>
+                      <p className="mt-1 text-ink-800">{n.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-ink-600">No notes for this area yet.</p>
+              )}
+              {actor && actor.role !== "admin" ? <CommunityNoteForm city={l.address.city} neighbourhood={l.address.neighbourhood} /> : null}
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          <div className="rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+            <p className="tabular text-3xl font-extrabold tracking-tight text-ink-900">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}</p>
+            <p className="text-sm text-ink-600">{PERIOD[l.pricing.rentPeriod as keyof typeof PERIOD]}</p>
+            <p className="mt-2 text-sm text-ink-700">Total to move in: <strong className="tabular">{formatKobo(l.breakdown.totalKobo).replace(/\.00$/, "")}</strong></p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {actor ? <SaveButton listingId={l.id} initial={viewer.saved} /> : null}
+              <Link href={`/compare?ids=${l.id}`} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Compare</Link>
+            </div>
+          </div>
+          <ListingActions listingId={l.id} title={l.title} viewerRole={actor?.role ?? null} isOwner={viewer.isOwner} status={l.status} />
+          {landlord ? (
+            <div className="space-y-3 rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 place-items-center rounded-full bg-ink-900 text-white"><UserRound className="size-5" aria-hidden /></span>
+                <div>
+                  <p className="font-bold text-ink-900">{landlord.displayName}</p>
+                  <p className="text-xs text-ink-500">{l.listingType === "authorised_representative" ? `Authorised representative${l.representative?.relationship ? ` (${label(l.representative.relationship)})` : ""}` : "Landlord"} · on {APP_NAME} since {new Date(landlord.memberSince).getFullYear()}</p>
+                </div>
+              </div>
+              <ul className="space-y-1 text-sm text-ink-700">
+                <li className="flex items-center gap-2"><ShieldCheck className={landlord.identityVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Identity {landlord.identityVerified ? "verified by Homebase" : "not yet verified"}</li>
+                <li className="flex items-center gap-2"><ShieldCheck className={landlord.emailVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Email {landlord.emailVerified ? "confirmed" : "not confirmed"}</li>
+                <li className="flex items-center gap-2"><ShieldCheck className={landlord.phoneVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Phone {landlord.phoneVerified ? "confirmed" : "not confirmed"}</li>
+                <li className="flex items-center gap-2"><Home className="size-4 text-ink-400" aria-hidden /> {landlord.activeListings} active listing{landlord.activeListings === 1 ? "" : "s"}</li>
+              </ul>
+            </div>
+          ) : null}
+          <div className="rounded-2xl border border-cream-300 bg-white p-5 text-sm shadow-card">
+            <p className="flex items-center gap-2 font-bold text-ink-900">{verified ? <BadgeCheck className="size-4 text-emerald-700" aria-hidden /> : <Clock className="size-4 text-ink-400" aria-hidden />} {v.label}</p>
+            <p className="mt-1 text-ink-600">{v.description}</p>
+            {l.publishedAt ? <p className="mt-2 text-xs text-ink-500">Listed {new Date(l.publishedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })} · updated {new Date(l.updatedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p> : null}
+            <div className="mt-3 border-t border-cream-200 pt-3">
+              <ReportButton targetType="listing" targetId={l.id} label="Report this listing" signedIn={Boolean(actor)} />
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+const UTIL_LABELS: Record<string, string> = {
+  prepaid_meter: "Prepaid meter", postpaid_meter: "Postpaid meter", shared_meter: "Shared meter", estate_supply: "Estate supply", none: "None",
+  borehole: "Borehole", public_mains: "Public mains", well: "Well", water_vendor: "Water vendor",
+  tarred: "Tarred road", untarred: "Untarred road", seasonal: "Access can be difficult in rainy season",
+};
+
+function UtilitiesInfo({ u }: { u: { electricity?: string | null; electricityBand?: string | null; water?: string | null; roadAccess?: string | null; notes?: string | null } | null | undefined }) {
+  if (!u) return null;
+  const rows = [
+    u.electricity ? ["Electricity", `${UTIL_LABELS[u.electricity] ?? u.electricity}${u.electricityBand ? ` (Band ${u.electricityBand}, as stated by the landlord)` : ""}`] : null,
+    u.water ? ["Water", UTIL_LABELS[u.water] ?? u.water] : null,
+    u.roadAccess ? ["Road", UTIL_LABELS[u.roadAccess] ?? u.roadAccess] : null,
+    u.notes ? ["Notes", u.notes] : null,
+  ].filter((r): r is [string, string] => Boolean(r));
+  if (!rows.length) return null;
+  return (
+    <dl className="mt-3 grid gap-1 rounded-xl bg-cream-50 p-3 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
+      {rows.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="font-semibold text-ink-800">{k}</dt>
+          <dd className="text-ink-700">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Gallery({ images, title }: { images: { id: string; url: string; caption: string | null }[]; title: string }) {
+  if (!images.length) {
+    return <div className="grid aspect-[16/7] place-items-center rounded-3xl bg-cream-200 text-sm font-semibold text-ink-500">No photos yet</div>;
+  }
+  const [first, ...rest] = images;
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-2 overflow-hidden rounded-3xl lg:grid-cols-[2fr_1fr]">
+        <a href={first!.url} target="_blank" rel="noopener noreferrer" className="block aspect-[4/3] bg-cream-200 lg:aspect-auto lg:h-[460px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={first!.url} alt={first!.caption ?? title} fetchPriority="high" className="size-full object-cover text-transparent" />
+        </a>
+        <div className="hidden grid-rows-2 gap-2 lg:grid">
+          {rest.slice(0, 2).map((img) => (
+            <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block h-[226px] bg-cream-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url} alt={img.caption ?? title} loading="lazy" className="size-full object-cover text-transparent" />
+            </a>
+          ))}
+        </div>
+      </div>
+      {images.length > 1 ? (
+        <div className="flex snap-x gap-2 overflow-x-auto pb-1" aria-label="All photos">
+          {images.map((img, i) => (
+            <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block h-20 w-28 shrink-0 snap-start overflow-hidden rounded-xl bg-cream-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url} alt={img.caption ?? `Photo ${i + 1} of ${title}`} loading="lazy" className="size-full object-cover text-transparent" />
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

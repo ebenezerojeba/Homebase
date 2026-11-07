@@ -58,6 +58,23 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
   finalized: { tone: "green", label: "Finalized" },
   disputed: { tone: "red", label: "Disputed" },
   recorded: { tone: "green", label: "Recorded" },
+  // marketplace
+  pending_review: { tone: "amber", label: "In review" },
+  published: { tone: "green", label: "Live" },
+  paused: { tone: "neutral", label: "Paused" },
+  let: { tone: "sage", label: "Let" },
+  removed: { tone: "neutral", label: "Removed" },
+  requested: { tone: "amber", label: "Requested" },
+  declined: { tone: "red", label: "Declined" },
+  no_show: { tone: "red", label: "No-show" },
+  reviewing: { tone: "blue", label: "Reviewing" },
+  withdrawn: { tone: "neutral", label: "Withdrawn" },
+  filled: { tone: "sage", label: "Filled" },
+  approved: { tone: "green", label: "Approved" },
+  more_info: { tone: "amber", label: "More info needed" },
+  investigating: { tone: "blue", label: "Investigating" },
+  actioned: { tone: "green", label: "Actioned" },
+  dismissed: { tone: "neutral", label: "Dismissed" },
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

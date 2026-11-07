@@ -40,6 +40,15 @@ export default function PrivacyPage() {
           <li>Deactivated accounts: profile details are kept only as long as linked financial records must be retained.</li>
           <li>Security logs: 12 months.</li>
         </ul>
+        <h2>Home search, roommates and listings</h2>
+        <ul>
+          <li><strong>Income and workplace.</strong> If you add your monthly income for the true-cost calculator, it is stored privately, used only to show affordability to you, never shown to landlords, roommates or other users, never placed in search links and never written to our logs. You can remove it at any time from Commute &amp; budget.</li>
+          <li><strong>Roommate profiles.</strong> You choose whether your profile is visible and which fields others see. We don&apos;t ask for or match on ethnicity, religion, tribe or similar characteristics. Your contact details are never shown; chat opens only when both people agree.</li>
+          <li><strong>Verification documents.</strong> Identity and ownership documents are visible only to you and authorised reviewers, and are deleted automatically after the review window. We keep the decision record.</li>
+          <li><strong>Listings.</strong> A listing&apos;s exact street address and map point are shown only to the landlord, our staff and renters with a confirmed inspection. Public pages show the approximate area.</li>
+          <li><strong>Reports.</strong> The person you report isn&apos;t told who reported them.</li>
+          <li><strong>Map and places.</strong> Nearby places come from OpenStreetMap. We send only an approximate location, never your details.</li>
+        </ul>
         <h2>Your rights</h2>
         <p>You can access and download your data, ask us to correct it, object to or restrict processing, request deletion (subject to records we must keep), and withdraw consent where we rely on it. Use Settings → Privacy in the app, or email <a className="text-emerald-700 underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. We respond within 30 days. You may also complain to the Nigeria Data Protection Commission (NDPC).</p>
         <h2>Security and incidents</h2>

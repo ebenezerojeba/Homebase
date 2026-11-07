@@ -40,3 +40,12 @@ export function sumKobo(values: Iterable<number>): number {
   }
   return total;
 }
+
+/** Marketplace display: whole naira without ".00" (e.g. ₦1,500,000). */
+export function nairaFromKobo(kobo: number): string {
+  return formatKobo(Math.round(kobo / 100) * 100).replace(/\.00$/, "");
+}
+
+export function formatNaira(naira: number): string {
+  return nairaFromKobo(Math.round(naira) * 100);
+}

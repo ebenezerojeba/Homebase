@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "@/components/auth/forms";
@@ -11,7 +12,9 @@ export default async function RegisterPage() {
   if (actor) redirect(homeFor(actor.role));
   return (
     <AuthCard title="Create your account" subtitle="Free for individual landlords and their tenants." footer={<>Already have an account? <Link href="/login" className="font-medium text-emerald-700 hover:underline">Sign in</Link></>}>
-      <RegisterForm />
+      <Suspense>
+        <RegisterForm />
+      </Suspense>
     </AuthCard>
   );
 }

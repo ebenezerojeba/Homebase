@@ -60,6 +60,17 @@ const PREFS: { type: string; label: string; roles: string[] }[] = [
   { type: "message_received", label: "New messages", roles: ["landlord", "tenant"] },
   { type: "tenancy_renewal", label: "Tenancy ending / renewal reminders", roles: ["landlord", "tenant"] },
   { type: "tenancy_update", label: "Tenancy record changes", roles: ["landlord", "tenant"] },
+  { type: "listing_update", label: "Listing review results", roles: ["landlord"] },
+  { type: "listing_enquiry", label: "New enquiries on your listings", roles: ["landlord"] },
+  { type: "verification_update", label: "Verification results", roles: ["landlord", "tenant"] },
+  { type: "viewing_update", label: "Inspection bookings and changes", roles: ["landlord", "tenant"] },
+  { type: "viewing_reminder", label: "Inspection reminders", roles: ["landlord", "tenant"] },
+  { type: "application_update", label: "Applications", roles: ["landlord", "tenant"] },
+  { type: "saved_search_match", label: "New homes matching saved searches", roles: ["tenant"] },
+  { type: "listing_availability", label: "Saved homes no longer available", roles: ["tenant"] },
+  { type: "roommate_request", label: "Roommate requests and group invitations", roles: ["tenant"] },
+  { type: "roommate_match", label: "Roommate matches", roles: ["tenant"] },
+  { type: "room_share_update", label: "Room sharing requests", roles: ["tenant"] },
 ];
 
 export function NotificationPrefs({ role, optOut }: { role: string; optOut: string[] }) {

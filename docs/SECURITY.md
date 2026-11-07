@@ -14,6 +14,10 @@
 | Payments | server-side initialization; HMAC-SHA512 webhook verification (timing-safe); server-to-server verification of status, amount, currency and reference; idempotent event processing; no card data handled or stored |
 | Files | content sniffing; type and size limits; active-PDF/SVG/HTML rejection; generated keys; private delivery via authenticated, expiring links; per-request authorization |
 | Audit | append-only `auditlogs` and `timelineevents` (app-level guard); secrets redacted from all metadata and logs |
+| Marketplace trust | listings need 3+ photos and charge/authority attestations; representatives upload private proof of authority; unverified landlords go through review; material edits send a live listing back to review; a photo already used by another account flags `duplicate_image`; 3+ reporters flag `many_reports`; suspicious-account signals for admins (never automatic punishment) |
+| Verification documents | private assets visible only to the owner and admins with the `verification` permission; deleted automatically after the retention window; decisions audit-logged; badges set only by an admin decision |
+| Admin RBAC | per-section permissions (`moderation`, `verification`, `commute_data`, …) enforced in services and pages; granted only by script, audit-logged |
+| Privacy by design | income stored `select: false`, never in URLs, logs, audit records or other users' responses; exact address only after a confirmed inspection; first names only on public pages; no phone numbers or emails shown; roommate matching ignores protected characteristics; blocks hide profiles and stop messages both ways |
 | Secrets | server-only env module (`server-only` import); `.env*` git-ignored; startup validation |
 | Errors | generic messages to clients; stack traces only in server logs (redacted) |
 

@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/card";
 import type { Actor } from "@/server/auth/actor";
 import { listConversations } from "@/server/services/messaging";
 import { Chat } from "./chat";
+import { ReportButton } from "@/components/market/report-button";
+import { BlockButton } from "@/components/market/roommate-ui";
 import { ConversationList } from "./conversations";
 
 export async function MessagesPage({ actor, conversationId }: { actor: Actor; conversationId?: string }) {
@@ -14,7 +16,7 @@ export async function MessagesPage({ actor, conversationId }: { actor: Actor; co
   if (conversationId && !active) notFound();
   return (
     <>
-      <PageHeader title="Messages" description="Private conversations, kept with the tenancy record" />
+      <PageHeader title="Messages" description="Private conversations. Phone numbers are never shared." />
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className={active ? "hidden lg:block" : undefined}>
           <ConversationList items={items} base={base} activeId={conversationId} role={role} />
@@ -22,6 +24,17 @@ export async function MessagesPage({ actor, conversationId }: { actor: Actor; co
         {active ? (
           <div>
             <Link href={base} className="mb-2 inline-block text-sm text-emerald-700 hover:underline lg:hidden">← All conversations</Link>
+            {active.kind !== "tenancy" ? (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-cream-300">
+                <span className="text-ink-600">{active.context}</span>
+                {active.otherUserId ? (
+                  <span className="flex items-center gap-4">
+                    <ReportButton targetType="user" targetId={active.otherUserId} label="Report" />
+                    <BlockButton userId={active.otherUserId} name={active.otherPartyName} />
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
             <Chat conversationId={active._id} otherName={role === "landlord" && active.tenantName ? `${active.otherPartyName} · ${active.tenantName}` : active.otherPartyName} />
           </div>
         ) : items.length ? (

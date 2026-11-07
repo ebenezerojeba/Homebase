@@ -159,6 +159,10 @@ const HANDLERS: Record<string, Handler> = {
   "reminders.rent": () => scanRentReminders(),
   "reminders.renewal": () => scanRenewalReminders(),
   "payments.reconcile_online": () => reconcilePendingOnlinePayments(),
+  "marketplace.viewing_reminders": async () => (await import("./viewings")).sendViewingReminders(),
+  "marketplace.saved_search_alerts": async () => (await import("./discovery")).runSavedSearchAlerts(),
+  "marketplace.purge_verification_docs": async () => (await import("./trust")).purgeVerificationDocuments(),
+  "marketplace.commute_cache": async () => (await import("./commute")).recomputeAllCaches(),
 };
 
 /** Claim and run due jobs. A job's lock expires, so a crashed run is retried by the next invocation. */
@@ -211,7 +215,16 @@ export async function runScheduledTasks(now = new Date()) {
   const day = toISODate(todayInBusinessTz(now));
   const hour = now.toISOString().slice(0, 13);
   // Order matters: generate charges and close tenancies before reminders read them.
-  const daily = ["ledger.generate_charges", "tenancy.close_expired", "reminders.rent", "reminders.renewal"];
+  const daily = [
+    "ledger.generate_charges",
+    "tenancy.close_expired",
+    "reminders.rent",
+    "reminders.renewal",
+    "marketplace.viewing_reminders",
+    "marketplace.saved_search_alerts",
+    "marketplace.purge_verification_docs",
+    "marketplace.commute_cache",
+  ];
   for (const [i, type] of daily.entries()) {
     await enqueueJob(type, `${type}:${day}`, {}, new Date(now.getTime() + i));
   }

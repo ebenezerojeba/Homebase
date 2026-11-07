@@ -17,6 +17,8 @@ export interface StorageProvider {
   put(input: PutInput): Promise<void>;
   /** A URL the browser can fetch. Private assets get a short-lived signed URL (cloudinary) or null (local: stream via app). */
   deliveryUrl(key: string, access: "public" | "private", mimeType: string, ttlSeconds: number): Promise<string | null>;
+  /** CDN URL for a public image, resized to `width` (null when the driver can't serve directly, e.g. local dev). */
+  publicImageUrl(key: string, width?: number): string | null;
   read(key: string): Promise<Buffer>;
   remove(key: string, access: "public" | "private", mimeType: string): Promise<void>;
 }
@@ -36,6 +38,9 @@ class LocalStorage implements StorageProvider {
     await writeFile(p, body, { flag: "wx" });
   }
   async deliveryUrl() {
+    return null;
+  }
+  publicImageUrl() {
     return null;
   }
   async read(key: string) {
@@ -87,6 +92,16 @@ class CloudinaryStorage implements StorageProvider {
         (err) => (err ? reject(err) : resolve()),
       );
       stream.end(body);
+    });
+  }
+  publicImageUrl(key: string, width?: number) {
+    const format = key.split(".").pop() ?? "";
+    return cloudinary.url(this.publicId(key), {
+      resource_type: "image",
+      type: "upload",
+      secure: true,
+      format,
+      transformation: [{ quality: "auto", fetch_format: "auto", ...(width ? { width, crop: "limit" } : {}) }],
     });
   }
   async deliveryUrl(key: string, access: "public" | "private", mimeType: string, ttlSeconds: number) {

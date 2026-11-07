@@ -29,7 +29,7 @@ export async function resolveSession(token: string | undefined | null, now = new
   await connectDb();
   const session = await Session.findOne({ tokenHash: hashToken(token) }).lean();
   if (!session || session.revokedAt || session.expiresAt <= now) return null;
-  const user = await User.findById(session.userId).select("name email role status emailVerifiedAt").lean();
+  const user = await User.findById(session.userId).select("name email role status emailVerifiedAt adminPermissions").lean();
   if (!user || user.status !== "active" || user.role !== session.role) return null;
   if (now.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
     await Session.updateOne({ _id: session._id }, { $set: { lastSeenAt: now } });
@@ -40,6 +40,7 @@ export async function resolveSession(token: string | undefined | null, now = new
     name: user.name,
     email: user.email,
     emailVerified: Boolean(user.emailVerifiedAt),
+    permissions: user.role === "admin" ? (user.adminPermissions ?? []) : [],
     sessionId: session._id.toString(),
   };
 }

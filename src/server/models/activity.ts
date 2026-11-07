@@ -230,11 +230,24 @@ export const MaintenanceComment = defineModel<IMaintenanceComment>("MaintenanceC
 
 /* ---------------- Messaging ---------------- */
 
+export const CONVERSATION_KINDS = ["tenancy", "listing", "roommate", "room_share", "group"] as const;
+export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
+
 export interface IConversation {
   _id: ObjectId;
-  tenancyId: ObjectId;
-  landlordId: ObjectId;
-  tenantId: ObjectId;
+  /** Missing on documents created before 2.0, which are all tenancy conversations. */
+  kind?: ConversationKind;
+  tenancyId?: ObjectId | null;
+  landlordId?: ObjectId | null;
+  tenantId?: ObjectId | null;
+  listingId?: ObjectId | null;
+  roomShareId?: ObjectId | null;
+  groupId?: ObjectId | null;
+  /** Who started it (e.g. the seeker on a listing enquiry). */
+  initiatorId?: ObjectId | null;
+  title?: string | null;
+  /** Sorted "userA:userB" for roommate chats, so a pair only ever has one thread. */
+  pairKey?: string | null;
   participantIds: ObjectId[];
   lastMessageAt?: Date | null;
   lastMessagePreview?: string | null;
@@ -244,9 +257,16 @@ export interface IConversation {
 }
 const conversationSchema = new Schema<IConversation>(
   {
-    tenancyId: { type: Schema.Types.ObjectId, ref: "Tenancy", required: true, immutable: true },
-    landlordId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
-    tenantId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
+    kind: { type: String, enum: CONVERSATION_KINDS, default: "tenancy", immutable: true },
+    tenancyId: { type: Schema.Types.ObjectId, ref: "Tenancy", default: null, immutable: true },
+    landlordId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
+    tenantId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
+    listingId: { type: Schema.Types.ObjectId, ref: "Listing", default: null, immutable: true },
+    roomShareId: { type: Schema.Types.ObjectId, ref: "RoomShareListing", default: null, immutable: true },
+    groupId: { type: Schema.Types.ObjectId, ref: "HousingGroup", default: null, immutable: true },
+    initiatorId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
+    title: { type: String, default: null, maxlength: 120 },
+    pairKey: { type: String, default: null, immutable: true },
     participantIds: [{ type: Schema.Types.ObjectId, ref: "User", required: true }],
     lastMessageAt: { type: Date, default: null },
     lastMessagePreview: { type: String, default: null, maxlength: 140 },
@@ -254,7 +274,17 @@ const conversationSchema = new Schema<IConversation>(
   },
   { timestamps: true },
 );
-conversationSchema.index({ tenancyId: 1, tenantId: 1 }, { unique: true });
+// One conversation per tenancy+tenant. Partial so marketplace conversations (no tenancy) don't collide.
+// Replaces the pre-2.0 full unique index "tenancyId_1_tenantId_1" (see scripts/migrate-2-0.ts).
+conversationSchema.index(
+  { tenancyId: 1, tenantId: 1 },
+  { unique: true, partialFilterExpression: { tenancyId: { $type: "objectId" } }, name: "tenancy_conversation_unique" },
+);
+// One enquiry thread per seeker per listing / room share; one chat per roommate pair key.
+conversationSchema.index({ listingId: 1, initiatorId: 1 }, { unique: true, partialFilterExpression: { kind: "listing" }, name: "listing_enquiry_unique" });
+conversationSchema.index({ roomShareId: 1, initiatorId: 1 }, { unique: true, partialFilterExpression: { kind: "room_share" }, name: "room_share_enquiry_unique" });
+conversationSchema.index({ groupId: 1 }, { unique: true, partialFilterExpression: { kind: "group" }, name: "group_conversation_unique" });
+conversationSchema.index({ pairKey: 1 }, { unique: true, partialFilterExpression: { kind: "roommate" }, name: "roommate_pair_unique" });
 conversationSchema.index({ participantIds: 1, lastMessageAt: -1 });
 export const Conversation = defineModel<IConversation>("Conversation", conversationSchema);
 
@@ -356,13 +386,24 @@ export const ASSET_KINDS = [
   "property_document",
   "expense_receipt",
   "tenancy_document",
+  "listing_image",
+  "listing_floor_plan",
+  "verification_document",
+  "chat_image",
+  "room_share_image",
+  "listing_authority_document",
 ] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
 export interface IAsset {
   _id: ObjectId;
   ownerId: ObjectId;
-  landlordId: ObjectId;
+  /** Set for landlord/tenancy content; null for marketplace content owned by seekers. */
+  landlordId?: ObjectId | null;
+  listingId?: ObjectId | null;
+  roomShareId?: ObjectId | null;
+  conversationId?: ObjectId | null;
+  verificationRequestId?: ObjectId | null;
   tenancyId?: ObjectId | null;
   propertyId?: ObjectId | null;
   kind: AssetKind;
@@ -387,7 +428,11 @@ export interface IAsset {
 const assetSchema = new Schema<IAsset>(
   {
     ownerId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
-    landlordId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
+    landlordId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
+    listingId: { type: Schema.Types.ObjectId, ref: "Listing", default: null },
+    roomShareId: { type: Schema.Types.ObjectId, ref: "RoomShareListing", default: null },
+    conversationId: { type: Schema.Types.ObjectId, ref: "Conversation", default: null },
+    verificationRequestId: { type: Schema.Types.ObjectId, ref: "VerificationRequest", default: null },
     tenancyId: { type: Schema.Types.ObjectId, ref: "Tenancy", default: null },
     propertyId: { type: Schema.Types.ObjectId, ref: "Property", default: null },
     kind: { type: String, enum: ASSET_KINDS, required: true },
@@ -411,6 +456,8 @@ assetSchema.index({ landlordId: 1, kind: 1, createdAt: -1 });
 assetSchema.index({ tenancyId: 1, kind: 1, createdAt: -1 });
 assetSchema.index({ documentGroupId: 1, version: -1 });
 assetSchema.index({ storageKey: 1 }, { unique: true });
+assetSchema.index({ ownerId: 1, kind: 1, createdAt: -1 });
+assetSchema.index({ sha256: 1, kind: 1 });
 export const Asset = defineModel<IAsset>("Asset", assetSchema);
 
 /* ---------------- Persistent jobs ---------------- */

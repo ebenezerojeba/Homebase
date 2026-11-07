@@ -1,5 +1,6 @@
 import { AlertCircle, Building2, ClipboardCheck, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
+import mongoose from "mongoose";
 import { CollectionTrend } from "@/components/charts/collection-trend";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,18 +11,52 @@ import { formatDate } from "@/lib/dates";
 import { formatKobo } from "@/lib/money";
 import { requirePageActor } from "@/server/auth/current";
 import { landlordDashboard } from "@/server/services/reports";
+import { connectDb } from "@/server/db";
+import { Listing, ListingApplication, ViewingBooking } from "@/server/models";
+import type { Actor } from "@/server/auth/actor";
+
+/** Marketplace numbers for the overview (live listings, interest, pending actions). */
+async function marketStats(actor: Actor) {
+  await connectDb();
+  const [agg, inspections, applications] = await Promise.all([
+    Listing.aggregate<{ _id: null; live: number; views: number; saves: number; enquiries: number; total: number }>([
+      { $match: { landlordId: new mongoose.Types.ObjectId(actor.userId), status: { $ne: "removed" } } },
+      { $group: { _id: null, total: { $sum: 1 }, live: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } }, views: { $sum: "$stats.views" }, saves: { $sum: "$stats.saves" }, enquiries: { $sum: "$stats.enquiries" } } },
+    ]),
+    ViewingBooking.countDocuments({ landlordId: actor.userId, status: { $in: ["requested", "confirmed"] }, startsAt: { $gte: new Date() } }),
+    ListingApplication.countDocuments({ landlordId: actor.userId, status: { $in: ["submitted", "reviewing"] } }),
+  ]);
+  return { ...(agg[0] ?? { total: 0, live: 0, views: 0, saves: 0, enquiries: 0 }), inspections, applications };
+}
+
+function MarketStrip({ m }: { m: Awaited<ReturnType<typeof marketStats>> }) {
+  return (
+    <Card className="mb-6">
+      <CardHeader title="Listings" description="Advertise vacant homes directly to renters." action={<Link href="/landlord/listings" className="text-sm font-semibold text-emerald-700 hover:underline">{m.total ? "Manage" : "Create a listing"}</Link>} />
+      <CardBody className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <Stat label="Live" value={m.live} />
+        <Stat label="Views" value={m.views} />
+        <Stat label="Saves" value={m.saves} />
+        <Stat label="Enquiries" value={m.enquiries} />
+        <Stat label="Upcoming inspections" value={m.inspections} />
+        <Stat label="Open applications" value={m.applications} />
+      </CardBody>
+    </Card>
+  );
+}
 
 export const metadata = { title: "Overview" };
 
 export default async function LandlordOverview() {
   const actor = await requirePageActor("landlord");
-  const d = await landlordDashboard(actor, {});
+  const [d, market] = await Promise.all([landlordDashboard(actor, {}), marketStats(actor)]);
   const first = actor.name.split(" ")[0];
 
   if (d.propertyCount === 0) {
     return (
       <>
-        <PageHeader title={`Welcome, ${first}`} description="Let's set up your first property. It takes about two minutes." />
+        <PageHeader title={`Welcome, ${first}`} description="List a vacant home to find a tenant, or set up a property you already let." actions={<ButtonLink href="/landlord/listings/new" variant="outline">List a vacant home</ButtonLink>} />
+        {market.total ? <MarketStrip m={market} /> : null}
         <EmptyState
           icon={<Building2 className="size-6" />}
           title="Add your first property"
@@ -44,6 +79,8 @@ export default async function LandlordOverview() {
           </>
         }
       />
+
+      {market.total ? <MarketStrip m={market} /> : null}
 
       {d.pendingClaims.count > 0 ? (
         <Link href="/landlord/reconciliation" className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm text-amber-700 transition-colors hover:bg-amber-100">

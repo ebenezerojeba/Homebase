@@ -68,7 +68,8 @@ export function LoginForm() {
 export function RegisterForm() {
   const f = useForm();
   const [done, setDone] = useState<string | null>(null);
-  const [role, setRole] = useState<"landlord" | "tenant">("landlord");
+  const roleParam = useSearchParams().get("role");
+  const [role, setRole] = useState<"landlord" | "tenant">(roleParam === "tenant" || roleParam === "seeker" ? "tenant" : "landlord");
   if (done) return <Alert tone="success" title="Check your email">{done}</Alert>;
   return (
     <form
@@ -91,8 +92,8 @@ export function RegisterForm() {
           {(["landlord", "tenant"] as const).map((r) => (
             <label key={r} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm ${role === r ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-600/15" : "border-cream-300 bg-white"}`}>
               <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
-              <span className="block font-semibold capitalize text-ink-900">{r}</span>
-              <span className="text-xs text-ink-500">{r === "landlord" ? "I let out property" : "I rent a home"}</span>
+              <span className="block font-semibold text-ink-900">{r === "landlord" ? "Landlord" : "Renter"}</span>
+              <span className="text-xs text-ink-500">{r === "landlord" ? "I let out property" : "I rent or I'm looking for a home"}</span>
             </label>
           ))}
         </div>

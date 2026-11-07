@@ -217,5 +217,12 @@ export async function deactivateAccount(actor: Actor, reason: string | null) {
     { $set: { status: "deactivated", deactivatedAt: new Date(), deactivationReason: reason?.slice(0, 500) ?? null } },
   );
   await revokeAllSessions(actor.userId);
+  // Take the person's public marketplace presence down; records others rely on are retained.
+  const { Listing, RoommateProfile, RoomShareListing } = await import("@/server/models");
+  await Promise.all([
+    Listing.updateMany({ landlordId: actor.userId, status: { $in: ["published", "pending_review"] } }, { $set: { status: "paused" } }),
+    RoommateProfile.updateOne({ userId: actor.userId }, { $set: { discoverable: false } }),
+    RoomShareListing.updateMany({ ownerId: actor.userId, status: "published" }, { $set: { status: "paused" } }),
+  ]);
   await audit(actor, "user.deactivated", "User", actor.userId);
 }

@@ -8,6 +8,8 @@ export interface Actor {
   name: string;
   email: string;
   emailVerified: boolean;
+  /** Admin permissions (empty for non-admins). */
+  permissions?: string[];
   sessionId?: string;
 }
 

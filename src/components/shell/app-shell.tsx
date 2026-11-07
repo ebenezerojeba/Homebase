@@ -1,6 +1,16 @@
 "use client";
 
 import {
+  BadgeCheck,
+  BedSingle,
+  Bus,
+  CalendarCheck,
+  FileCheck,
+  Flag,
+  Heart,
+  Megaphone,
+  Search,
+  UsersRound,
   Bell,
   Building2,
   ClipboardCheck,
@@ -49,6 +59,16 @@ const ICONS = {
   record: ScrollText,
   profile: User,
   admin: Shield,
+  listings: Megaphone,
+  viewings: CalendarCheck,
+  applications: FileCheck,
+  search: Search,
+  saved: Heart,
+  roommates: UsersRound,
+  rooms: BedSingle,
+  commute: Bus,
+  verification: BadgeCheck,
+  flag: Flag,
 } as const;
 export type IconName = keyof typeof ICONS;
 

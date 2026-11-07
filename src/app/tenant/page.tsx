@@ -1,9 +1,9 @@
-import { CalendarClock, Home, MessageSquare, Wrench } from "lucide-react";
+import { CalendarClock, MessageSquare, Wrench } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { Money } from "@/components/ui/misc";
 import { PayOnline, ReportPaymentDialog } from "@/components/tenant/payment-forms";
 import { diffDays, formatDate, todayInBusinessTz } from "@/lib/dates";
@@ -13,6 +13,7 @@ import { requirePageActor } from "@/server/auth/current";
 import { onlinePaymentsEnabled } from "@/server/providers/payments";
 import { conversationForTenancy } from "@/server/services/messaging";
 import { tenantDashboard } from "@/server/services/reports";
+import { SeekerHome } from "@/components/tenant/seeker-home";
 
 export const metadata = { title: "Home" };
 
@@ -20,12 +21,7 @@ export default async function TenantHome() {
   const actor = await requirePageActor("tenant");
   const d = await tenantDashboard(actor);
   if (!d.current || !d.balance) {
-    return (
-      <>
-        <PageHeader title={`Welcome, ${actor.name.split(" ")[0]}`} />
-        <EmptyState icon={<Home className="size-6" />} title="No tenancy linked yet" description="Ask your landlord to invite you from their account. Open the link in the invitation email to connect your tenancy." />
-      </>
-    );
+    return <SeekerHome actor={actor} />;
   }
   const t = d.current;
   const b = d.balance;

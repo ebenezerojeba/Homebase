@@ -115,6 +115,17 @@ Validated by content (magic bytes), not by name or browser MIME type. Allowed ty
 
 Messages are persisted (cursor pagination, read receipts, retry-safe sends via `clientId`, attachment ownership checks). Open chats subscribe to `GET /api/conversations/:id/stream` (Server-Sent Events). The server watches MongoDB **change streams** for new messages and read-receipt updates in that conversation and pushes a small "changed" event; the browser then re-fetches through the normal authorised API, so no message content travels over the stream. Participants are checked on connect. Streams close after ~280 s (Vercel function limit) and `EventSource` reconnects automatically; heartbeats every 20 s keep proxies from closing idle connections. If change streams are unavailable the server polls every 3 s instead, and the client keeps a 30 s safety poll (5 s while disconnected). A "Live" badge shows the connection state.
 
+## Marketplace (2.0)
+
+- **Pages**: public pages live in `src/app/(market)` (home, `/homes`, `/homes/[id]`, `/student`, `/roommates`, `/rooms`, `/tools/*`, `/compare`, `/list`, `/safety`). Landlord tools: `/landlord/listings|viewings|applications|verification`. Renter tools: `/tenant/saved|viewings|roommates|rooms|commute`. Admin: `/admin/listings|reports|verification|commute`, each gated by an admin permission.
+- **Models** (`src/server/models/marketplace.ts`, `commute.ts`): Listing, ViewingSlot/ViewingBooking, ListingApplication, SavedListing, ListingView, SavedSearch, VerificationRequest, Report, Block, Institution, RoommateProfile, RoommateConnection, HousingGroup, RoomShareListing, RoomShareApplication, NeighbourhoodCache, CommunityNote, CommuteZone, CommuteWorkplace, CommuteFare, UserCommuteProfile, PropertyCommuteCache, CommuteQueryStat.
+- **Money**: listing prices are kobo, like the ledger; the commute fare matrix is whole naira. Listings keep denormalised `annualRentKobo`, `moveInTotalKobo`, `utilitiesMonthlyKobo` and `noAgencyFee` for fast search.
+- **True cost** (`src/lib/true-cost.ts`): rent ÷ 12 + stated utilities + return fare × 22 working days, as a min/typical/max range. Affordability: ≤30% Comfortable, ≤40% Manageable, ≤50% Stretched, otherwise High risk. No fare row → no estimate (never guessed), and the listing is left out of true-cost filtered/sorted results; the nearest zone with data is suggested. Fares older than 90 days are marked stale; `manual_estimate` rows are low confidence.
+- **Search performance**: `property_commute_cache` holds one row per (published listing, workplace zone) with the commute range and the denormalised `trueCostTypicalKobo`, rebuilt when a listing is published or edited, when a fare changes, and nightly. A true-cost sort reads the `{workplaceZoneId, trueCostTypicalKobo}` index directly and loads one page of listings (listing filters are applied first as an id set); other sorts join the cache with an indexed `$lookup`. Benchmark (`npm run bench:true-cost`, 10,000 listings, in-memory MongoDB): true-cost sort p50 7 ms / p95 14 ms; with state + price filters p50 38 ms; with commute-minutes + income cap p50 10 ms.
+- **Income privacy**: monthly income is `select: false` on `UserCommuteProfile`, returned only by `GET /api/user/commute-profile` to its owner, read server-side for the ratio filter, never accepted in query strings, never audited or logged. Unit and e2e tests check it never appears in search, listing or page output.
+- **Addresses**: the street line and exact point are shown only to the owner, admins and renters with a confirmed or completed inspection; everyone else sees the area and a point rounded to about 100 m.
+- **Messaging**: conversations have a `kind` (tenancy, listing, room_share, roommate, group). Marketplace chats accept photos (`chat_image`), respect blocks and can be reported.
+
 ## Known limitations
 
 - **No automatic bank-transfer verification.** No bank data source is connected; transfers are confirmed by the landlord. Matching suggestions are prompts, not verification.
@@ -126,4 +137,8 @@ Messages are persisted (cursor pagination, read receipts, retry-safe sends via `
 - **Tenant moves between units** = end the tenancy, then create a new one (both histories are kept).
 - **Invitation acceptance** creates the tenant user before the linking transaction. If linking then fails, the user can sign in and accept again.
 - **Legal:** the privacy notice and terms are drafts; no tenancy agreement templates are provided.
+- **Commute data** must be entered by admins (there's no public Nigerian fare API); production starts empty by design.
+- **Nearby places** come from OpenStreetMap via the public Overpass API, cached for 30 days; coverage varies. No crime or flood statistics are shown because no reliable public source is connected.
+- **Video** walkthroughs are YouTube/Vimeo links and 360° tours are links to listed hosts; video files aren't uploaded (Vercel's 4.5 MB request limit).
+- **Maps** use an OpenStreetMap embed; a listing needs a latitude/longitude (typed or taken from the device) for the map, campus distance and nearby places.
 - Error monitoring is a structured log plus an optional webhook (`ERROR_WEBHOOK_URL`); a full APM such as Sentry isn't wired in.

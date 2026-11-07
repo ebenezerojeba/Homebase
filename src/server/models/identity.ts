@@ -16,8 +16,22 @@ export const NOTIFICATION_TYPES = [
   "tenancy_update",
   "invitation",
   "account",
+  "listing_update",
+  "verification_update",
+  "viewing_update",
+  "viewing_reminder",
+  "application_update",
+  "listing_enquiry",
+  "roommate_request",
+  "roommate_match",
+  "room_share_update",
+  "saved_search_match",
+  "listing_availability",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const ADMIN_PERMISSIONS = ["users", "moderation", "verification", "commute_data", "analytics", "payments_view"] as const;
+export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
 export interface IUser {
   _id: ObjectId;
@@ -33,6 +47,10 @@ export interface IUser {
   deactivationReason?: string | null;
   /** Email opt-outs per notification type. In-app notifications are always kept. */
   emailOptOut: NotificationType[];
+  /** Fine-grained admin permissions (ignored for non-admins). */
+  adminPermissions: AdminPermission[];
+  /** Set only by an admin decision or a verification provider, never by the user. */
+  identityVerifiedAt?: Date | null;
   /** Text alerts. Only effective when the phone number is verified (phoneVerifiedAt). */
   smsEnabled: boolean;
   whatsappEnabled: boolean;
@@ -57,6 +75,8 @@ const userSchema = new Schema<IUser>(
     deactivatedAt: { type: Date, default: null },
     deactivationReason: { type: String, default: null, maxlength: 500 },
     emailOptOut: { type: [String], enum: NOTIFICATION_TYPES, default: [] },
+    adminPermissions: { type: [String], enum: ADMIN_PERMISSIONS, default: [] },
+    identityVerifiedAt: { type: Date, default: null },
     smsEnabled: { type: Boolean, default: false },
     whatsappEnabled: { type: Boolean, default: false },
     failedLoginCount: { type: Number, default: 0 },

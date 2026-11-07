@@ -47,8 +47,30 @@ test("brand screenshots", async ({ browser }) => {
   await desktop.goto("/landlord/properties");
   await desktop.screenshot({ path: path.join(OUT, "landlord-properties.png") });
 
+  await desktop.goto("/landlord/listings/new");
+  await desktop.waitForLoadState("networkidle");
+  await desktop.screenshot({ path: path.join(OUT, "landlord-new-listing.png"), fullPage: true });
+
+  // Marketplace pages (listings exist when the marketplace spec ran first in the same database).
+  for (const [url, name] of [["/homes", "homes"], ["/tools/true-cost-calculator", "true-cost-calculator"], ["/roommates", "roommates"], ["/student", "student"]] as const) {
+    await desktop.goto(url);
+    await desktop.waitForLoadState("networkidle");
+    await desktop.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
+  }
+  await desktop.goto("/homes");
+  await desktop.waitForLoadState("networkidle");
+  const firstHome = desktop.locator("article a").first();
+  if (await firstHome.count()) {
+    await firstHome.click();
+    await desktop.waitForLoadState("networkidle");
+    await desktop.screenshot({ path: path.join(OUT, "listing-detail.png"), fullPage: true });
+  }
+
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await mobile.goto("/");
   await mobile.waitForLoadState("networkidle");
   await mobile.screenshot({ path: path.join(OUT, "landing-mobile.png") });
+  await mobile.goto("/homes");
+  await mobile.waitForLoadState("networkidle");
+  await mobile.screenshot({ path: path.join(OUT, "homes-mobile.png"), fullPage: true });
 });

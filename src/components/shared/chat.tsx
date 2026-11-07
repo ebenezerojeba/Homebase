@@ -15,11 +15,12 @@ interface Msg {
   attachmentAssetIds: string[];
   createdAt: string;
   readByOther: boolean;
+  senderName?: string | null;
   pending?: boolean;
   failed?: boolean;
 }
 interface Page {
-  conversation: { _id: string; tenancyId: string };
+  conversation: { _id: string; tenancyId: string | null; kind?: string; group?: boolean };
   messages: Msg[];
   hasMore: boolean;
   nextBefore: string | null;
@@ -37,6 +38,7 @@ function time(iso: string) {
 export function Chat({ conversationId, otherName }: { conversationId: string; otherName: string }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [tenancyId, setTenancyId] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -52,6 +54,7 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
     try {
       const p = await api<Page>(`/api/conversations/${conversationId}/messages?limit=50`);
       setTenancyId(p.conversation.tenancyId);
+      setKind(p.conversation.kind ?? "tenancy");
       setMessages((prev) => {
         const pending = prev.filter((m) => m.pending || m.failed);
         return [...p.messages, ...pending];
@@ -156,6 +159,7 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
             {messages.map((m) => (
               <div key={m._id} className={cn("flex", m.mine ? "justify-end" : "justify-start")}>
                 <div className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-xs sm:max-w-[70%]", m.mine ? "rounded-br-md bg-emerald-700 text-white" : "rounded-bl-md bg-white text-ink-900 ring-1 ring-cream-300")}>
+                  {!m.mine && kind === "group" && m.senderName ? <p className="mb-0.5 text-[11px] font-bold text-emerald-800">{m.senderName}</p> : null}
                   {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
                   {m.attachmentAssetIds.map((a) => (
                     <a key={a} href={`/api/assets/${a}`} target="_blank" rel="noopener" className={cn("mt-1 flex items-center gap-1.5 text-xs underline", m.mine ? "text-emerald-50" : "text-emerald-700")}>
@@ -192,7 +196,11 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
           setUploadKey((k) => k + 1);
         }}
       >
-        {tenancyId ? <FileUpload key={uploadKey} kind="message_attachment" tenancyId={tenancyId} max={4} label="Attach" hint="Photo or PDF · 8 MB" onChange={setFiles} onBusyChange={setUploading} /> : null}
+        {tenancyId ? (
+          <FileUpload key={uploadKey} kind="message_attachment" tenancyId={tenancyId} max={4} label="Attach" hint="Photo or PDF · 4 MB" onChange={setFiles} onBusyChange={setUploading} />
+        ) : kind ? (
+          <FileUpload key={uploadKey} kind="chat_image" conversationId={conversationId} accept="image/jpeg,image/png,image/webp" max={4} label="Add photo" hint="Photos only · never send ID or bank details" onChange={setFiles} onBusyChange={setUploading} />
+        ) : null}
         <div className="flex items-end gap-2">
           <label htmlFor="msg" className="sr-only">Message</label>
           <textarea

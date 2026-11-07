@@ -4,7 +4,7 @@ import { errors } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { detectFileType, MB, pdfLooksUnsafe, sanitizeDisplayName } from "@/lib/files";
 import { connectDb } from "@/server/db";
-import { Asset, Property, Tenancy, type AssetKind, type IAsset } from "@/server/models";
+import { Asset, Conversation, Listing, Property, RoomShareListing, Tenancy, type AssetKind, type IAsset } from "@/server/models";
 import { storageProvider } from "@/server/providers/storage";
 import type { Actor } from "@/server/auth/actor";
 import { sha256Hex } from "@/server/auth/crypto";
@@ -18,7 +18,7 @@ interface KindRule {
   maxBytes: number;
   access: "public" | "private";
   uploaders: ("landlord" | "tenant")[];
-  scope: "tenancy" | "property";
+  scope: "tenancy" | "property" | "listing" | "room_share" | "conversation" | "self";
   sharedWithTenant: boolean;
 }
 
@@ -26,23 +26,33 @@ const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 const DOCS = [...IMAGES, "application/pdf"];
 
 export const KIND_RULES: Record<AssetKind, KindRule> = {
-  property_image: { mimes: IMAGES, maxBytes: 8 * MB, access: "public", uploaders: ["landlord"], scope: "property", sharedWithTenant: true },
-  property_document: { mimes: DOCS, maxBytes: 10 * MB, access: "private", uploaders: ["landlord"], scope: "property", sharedWithTenant: false },
-  expense_receipt: { mimes: DOCS, maxBytes: 10 * MB, access: "private", uploaders: ["landlord"], scope: "property", sharedWithTenant: false },
-  agreement: { mimes: DOCS, maxBytes: 10 * MB, access: "private", uploaders: ["landlord"], scope: "tenancy", sharedWithTenant: true },
-  tenancy_document: { mimes: DOCS, maxBytes: 10 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
-  payment_proof: { mimes: DOCS, maxBytes: 8 * MB, access: "private", uploaders: ["tenant"], scope: "tenancy", sharedWithTenant: true },
-  maintenance_photo: { mimes: IMAGES, maxBytes: 8 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
-  inspection_photo: { mimes: IMAGES, maxBytes: 8 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
-  message_attachment: { mimes: DOCS, maxBytes: 8 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
+  property_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["landlord"], scope: "property", sharedWithTenant: true },
+  property_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord"], scope: "property", sharedWithTenant: false },
+  expense_receipt: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord"], scope: "property", sharedWithTenant: false },
+  agreement: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord"], scope: "tenancy", sharedWithTenant: true },
+  tenancy_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
+  payment_proof: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["tenant"], scope: "tenancy", sharedWithTenant: true },
+  maintenance_photo: { mimes: IMAGES, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
+  inspection_photo: { mimes: IMAGES, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
+  message_attachment: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "tenancy", sharedWithTenant: true },
+  listing_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["landlord"], scope: "listing", sharedWithTenant: true },
+  listing_floor_plan: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["landlord"], scope: "listing", sharedWithTenant: true },
+  listing_authority_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord"], scope: "listing", sharedWithTenant: false },
+  room_share_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["tenant"], scope: "room_share", sharedWithTenant: true },
+  chat_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "conversation", sharedWithTenant: true },
+  verification_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "self", sharedWithTenant: false },
 };
 
-export const MAX_UPLOAD_BYTES = 10 * MB;
+/** Vercel's function request limit is ~4.5 MB; images are compressed in the browser before upload. */
+export const MAX_UPLOAD_BYTES = 4 * MB;
 
 export interface UploadInput {
   kind: AssetKind;
   tenancyId?: string | null;
   propertyId?: string | null;
+  listingId?: string | null;
+  roomShareId?: string | null;
+  conversationId?: string | null;
   fileName: string;
   body: Buffer;
   /** For agreements: upload a new version of an existing document group. */
@@ -62,10 +72,31 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   }
   if (detected.mime === "application/pdf" && pdfLooksUnsafe(input.body)) throw errors.unsupported("This PDF contains active content and can't be accepted");
 
-  let landlordId: string;
+  let landlordId: string | null = null;
   let tenancyId: string | null = null;
   let propertyId: string | null = null;
-  if (rule.scope === "tenancy") {
+  let listingId: string | null = null;
+  let roomShareId: string | null = null;
+  let conversationId: string | null = null;
+  if (rule.scope === "listing") {
+    if (!input.listingId) throw errors.validation("A listing is required for this upload");
+    const l = await Listing.findOne({ _id: assertId(input.listingId), landlordId: actor.userId, status: { $ne: "removed" } }).select("_id").lean();
+    if (!l) throw errors.notFound("Listing not found");
+    landlordId = actor.userId;
+    listingId = l._id.toString();
+  } else if (rule.scope === "room_share") {
+    if (!input.roomShareId) throw errors.validation("A room listing is required for this upload");
+    const r = await RoomShareListing.findOne({ _id: assertId(input.roomShareId), ownerId: actor.userId, status: { $ne: "removed" } }).select("_id").lean();
+    if (!r) throw errors.notFound("Room listing not found");
+    roomShareId = r._id.toString();
+  } else if (rule.scope === "conversation") {
+    if (!input.conversationId) throw errors.validation("A conversation is required for this upload");
+    const c = await Conversation.findOne({ _id: assertId(input.conversationId), participantIds: new ObjectId(actor.userId) }).select("_id").lean();
+    if (!c) throw errors.notFound("Conversation not found");
+    conversationId = c._id.toString();
+  } else if (rule.scope === "self") {
+    // Private to the uploader (and admins with the right permission).
+  } else if (rule.scope === "tenancy") {
     if (!input.tenancyId) throw errors.validation("A tenancy is required for this upload");
     const t = await getTenancyForActor(actor, input.tenancyId);
     landlordId = t.landlordId.toString();
@@ -89,7 +120,7 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   }
 
   const id = new ObjectId();
-  const key = `${input.kind}/${landlordId}/${id.toString()}.${detected.ext}`;
+  const key = `${input.kind}/${landlordId ?? actor.userId}/${id.toString()}.${detected.ext}`;
   const storage = storageProvider();
   try {
     await storage.put({ key, body: input.body, mimeType: detected.mime, access: rule.access });
@@ -104,6 +135,9 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
     landlordId,
     tenancyId,
     propertyId,
+    listingId,
+    roomShareId,
+    conversationId,
     kind: input.kind,
     access: rule.access,
     storageProvider: storage.name,
@@ -120,7 +154,7 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   });
   await audit(actor, "asset.uploaded", "Asset", id.toString(), { kind: input.kind, sizeBytes: input.body.length, mimeType: detected.mime });
 
-  if (tenancyId && (input.kind === "agreement" || input.kind === "tenancy_document")) {
+  if (tenancyId && landlordId && (input.kind === "agreement" || input.kind === "tenancy_document")) {
     await recordTimeline({
       tenancyId,
       landlordId,
@@ -136,6 +170,20 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
       await Tenancy.updateOne({ _id: tenancyId }, { $addToSet: { agreementAssetIds: id } });
     }
   }
+  if (input.kind === "listing_image" && listingId) {
+    await Listing.updateOne({ _id: listingId }, { $push: { imageAssetIds: { $each: [id], $slice: 30 } } });
+    // Same photo already used by a different account's listing → flag for moderators (possible scam).
+    const dup = await Asset.findOne({ sha256: asset.sha256, kind: "listing_image", ownerId: { $ne: new ObjectId(actor.userId) }, status: "active" }).select("_id").lean();
+    if (dup) await Listing.updateOne({ _id: listingId }, { $addToSet: { flags: "duplicate_image" } });
+  }
+  if (input.kind === "listing_floor_plan" && listingId) {
+    await Listing.updateOne({ _id: listingId }, { $push: { floorPlanAssetIds: { $each: [id], $slice: 10 } } });
+  }
+  if (input.kind === "room_share_image" && roomShareId) {
+    await RoomShareListing.updateOne({ _id: roomShareId }, { $push: { imageAssetIds: { $each: [id], $slice: 12 } } });
+    const dup = await Asset.findOne({ sha256: asset.sha256, kind: { $in: ["room_share_image", "listing_image"] }, ownerId: { $ne: new ObjectId(actor.userId) }, status: "active" }).select("_id").lean();
+    if (dup) await RoomShareListing.updateOne({ _id: roomShareId }, { $addToSet: { flags: "duplicate_image" } });
+  }
   if (input.kind === "property_image" && propertyId) {
     await Property.updateOne({ _id: propertyId, landlordId }, { $push: { imageAssetIds: { $each: [id], $slice: -12 } } });
   }
@@ -145,7 +193,16 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
 /** Server-side authorization for every file read. */
 export async function canAccessAsset(actor: Actor, asset: IAsset): Promise<boolean> {
   if (asset.status !== "active") return false;
-  if (actor.role === "landlord") return asset.landlordId.toString() === actor.userId;
+  // Public marketplace media: anyone (listing/room visibility is enforced where they're linked).
+  if (asset.kind === "listing_image" || asset.kind === "listing_floor_plan" || asset.kind === "room_share_image") return true;
+  const own = asset.ownerId.toString() === actor.userId;
+  if (asset.kind === "verification_document" || asset.kind === "listing_authority_document") {
+    return own || (actor.role === "admin" && (actor.permissions ?? []).includes("verification"));
+  }
+  if (asset.kind === "chat_image") {
+    return Boolean(asset.conversationId && (await Conversation.exists({ _id: asset.conversationId, participantIds: new ObjectId(actor.userId) })));
+  }
+  if (actor.role === "landlord") return Boolean(asset.landlordId && asset.landlordId.toString() === actor.userId);
   if (actor.role !== "tenant") return false;
   if (asset.ownerId.toString() === actor.userId) return true;
   if (!asset.sharedWithTenant) return false;
@@ -192,13 +249,27 @@ export async function deleteAsset(actor: Actor, assetId: string) {
   const asset = await getAssetForActor(actor, assetId);
   const retained: AssetKind[] = ["agreement", "payment_proof", "inspection_photo", "expense_receipt"];
   if (retained.includes(asset.kind)) throw errors.conflict("This file is part of the tenancy record and is retained. Upload a newer version instead.");
-  if (asset.ownerId.toString() !== actor.userId && !(actor.role === "landlord" && asset.landlordId.toString() === actor.userId)) throw errors.forbidden();
+  if (asset.ownerId.toString() !== actor.userId && !(actor.role === "landlord" && asset.landlordId?.toString() === actor.userId)) throw errors.forbidden();
+  if (asset.kind === "listing_image" && asset.listingId) {
+    await Listing.updateOne({ _id: asset.listingId, landlordId: actor.userId }, { $pull: { imageAssetIds: asset._id } });
+  }
+  if (asset.kind === "room_share_image" && asset.roomShareId) {
+    await RoomShareListing.updateOne({ _id: asset.roomShareId, ownerId: actor.userId }, { $pull: { imageAssetIds: asset._id } });
+  }
   await Asset.updateOne({ _id: asset._id }, { $set: { status: "deleted", deletedAt: new Date() } });
   if (asset.kind === "property_image" && asset.propertyId) {
     await Property.updateOne({ _id: asset.propertyId }, { $pull: { imageAssetIds: asset._id } });
   }
   await storageProvider().remove(asset.storageKey, asset.access, asset.mimeType).catch(() => {});
   await audit(actor, "asset.deleted", "Asset", asset._id.toString(), { kind: asset.kind });
+}
+
+/** Validate that ids are files this actor uploaded, scoped by an arbitrary filter (listing, room share, conversation…). */
+export async function assertOwnAssetsWhere(actor: Actor, ids: string[], where: Record<string, unknown>, kinds: AssetKind[]) {
+  if (ids.length === 0) return [];
+  const count = await Asset.countDocuments({ _id: { $in: ids }, ownerId: actor.userId, kind: { $in: kinds }, status: "active", ...where });
+  if (count !== new Set(ids).size) throw errors.validation("Some files are invalid. Please upload them again.");
+  return ids.map((id) => new ObjectId(id));
 }
 
 /** Validate that ids supplied by a client are files this actor uploaded for this tenancy. */

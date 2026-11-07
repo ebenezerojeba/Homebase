@@ -6,11 +6,13 @@ A mobile-first rental management platform for Nigerian landlords and their tenan
 
 ## What it does
 
+**Marketplace (2.0):** direct-to-landlord listings with a full move-in cost breakdown and "No agency fee" badge · search with filters, sorts and saved-search alerts · student housing by campus · roommate matching (compatibility on budget, area, timing and lifestyle only) with requests, chat and housing groups · room sharing with landlord-permission confirmation · inspection booking (slots, confirm/decline, reminders, outcomes) · applications · verification (identity, ownership, authority, address) with private, auto-deleted documents · reports, blocking, duplicate-photo detection and moderation · **true monthly cost** (rent + utilities + commute, with private affordability) and a move-in cost calculator · compare up to four homes.
+
 **Landlords:** properties and units · tenancies with agreed terms (monthly / quarterly / half-yearly / annual, grace period, deposit, extra charges) · tenant invitations · rent ledger with partial payments, credits, adjustments and reversals · payment review workspace · cash/transfer recording · receipts · maintenance workflow with internal notes and expenses · messaging · private documents with versioned agreements · move-in/move-out inspections · financial reports and CSV exports · notifications.
 
 **Tenants:** review terms before joining · see what's due and when · pay online (Paystack) or report a transfer · receipts and statements · repair requests with photos and confirmation · messages · documents · the shared record · privacy self-service.
 
-**Admins:** operational health (dead jobs, failed webhooks/emails), user deactivation, NDPA data requests, audit log. Admins cannot read tenancy financial records.
+**Admins:** listing moderation, reports, verification queue, suspicious-account signals, commute fare editor (permission-based), operational health (dead jobs, failed webhooks/emails), user deactivation, NDPA data requests, audit log. Admins cannot read tenancy financial records.
 
 ## Stack
 
@@ -45,6 +47,9 @@ npm run dev                         # terminal 2: http://localhost:3000
 | `npm test` | Unit + integration tests (Vitest, in-memory MongoDB replica set) |
 | `npm run test:e2e` | Builds, then runs Playwright journeys against the production build |
 | `npm run db:indexes` | Create any missing indexes (non-destructive) |
+| `npm run db:migrate` | Homebase 2.0 upgrade: additive, idempotent (see DEPLOYMENT.md §11) |
+| `npm run seed:commute` | **Development only**: example Lagos zones, workplaces and *estimated* fares (refuses production) |
+| `npx tsx --env-file=.env.local scripts/grant-admin.ts <email> <perms or all>` | Grant admin permissions (moderation, verification, commute_data, …) |
 | `npm run check` | typecheck + lint + tests |
 
 The first test run downloads a MongoDB binary (~100 MB) into `node_modules/.cache`. `npm run test:e2e` needs `npx playwright install chromium` once.
