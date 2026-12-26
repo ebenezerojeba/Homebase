@@ -153,4 +153,14 @@ The upgrade is additive. No collection or document is deleted; old tenancy conve
 5. **Commute data**: production starts with **no** zones or fares, on purpose. Estimated fares are never seeded into production. Until an admin adds them in **Admin → Commute data**, the true-cost calculator says commute areas aren't set up yet and listings show rent and utilities only. Every fare change there is audit-logged with before/after values and updates search immediately.
 6. **Smoke test**: `/`, `/homes`, create a listing as a landlord and publish it (or approve it in Admin → Listing moderation), book an inspection as a renter, and check `/api/health`.
 
-New daily jobs (same cron): inspection reminders, saved-search alerts, verification-document purge after the retention window, and a commute-cache rebuild.
+## 12. Adding ExitConnect
+
+1. Run `npm run db:indexes` against production. Two of the new unique indexes are what stop duplicate approvals and double-booked visits, so do this **before** opening the pages to users.
+2. Deploy. There are no new environment variables and no data migration. The daily cron picks up the new job by itself.
+3. Give moderators the `moderation` permission if they don't have it, and check `/exit-connect` and `/admin/exit-connect`.
+
+To roll back, promote the previous deployment. The new collections are simply not read.
+
+## 13. Scheduled jobs added by the marketplace
+
+Daily jobs (same cron): ExitConnect upkeep, inspection reminders, saved-search alerts, verification-document purge after the retention window, and a commute-cache rebuild.

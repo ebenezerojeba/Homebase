@@ -230,7 +230,7 @@ export const MaintenanceComment = defineModel<IMaintenanceComment>("MaintenanceC
 
 /* ---------------- Messaging ---------------- */
 
-export const CONVERSATION_KINDS = ["tenancy", "listing", "roommate", "room_share", "group"] as const;
+export const CONVERSATION_KINDS = ["tenancy", "listing", "roommate", "room_share", "group", "exit_listing"] as const;
 export type ConversationKind = (typeof CONVERSATION_KINDS)[number];
 
 export interface IConversation {
@@ -242,11 +242,12 @@ export interface IConversation {
   tenantId?: ObjectId | null;
   listingId?: ObjectId | null;
   roomShareId?: ObjectId | null;
+  exitListingId?: ObjectId | null;
   groupId?: ObjectId | null;
   /** Who started it (e.g. the seeker on a listing enquiry). */
   initiatorId?: ObjectId | null;
   title?: string | null;
-  /** Sorted "userA:userB" for roommate chats, so a pair only ever has one thread. */
+  /** Sorted "userA:userB" for roommate and ExitConnect chats, so a pair has one thread (per listing). */
   pairKey?: string | null;
   participantIds: ObjectId[];
   lastMessageAt?: Date | null;
@@ -263,6 +264,7 @@ const conversationSchema = new Schema<IConversation>(
     tenantId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
     listingId: { type: Schema.Types.ObjectId, ref: "Listing", default: null, immutable: true },
     roomShareId: { type: Schema.Types.ObjectId, ref: "RoomShareListing", default: null, immutable: true },
+    exitListingId: { type: Schema.Types.ObjectId, ref: "ExitListing", default: null, immutable: true },
     groupId: { type: Schema.Types.ObjectId, ref: "HousingGroup", default: null, immutable: true },
     initiatorId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
     title: { type: String, default: null, maxlength: 120 },
@@ -285,6 +287,7 @@ conversationSchema.index({ listingId: 1, initiatorId: 1 }, { unique: true, parti
 conversationSchema.index({ roomShareId: 1, initiatorId: 1 }, { unique: true, partialFilterExpression: { kind: "room_share" }, name: "room_share_enquiry_unique" });
 conversationSchema.index({ groupId: 1 }, { unique: true, partialFilterExpression: { kind: "group" }, name: "group_conversation_unique" });
 conversationSchema.index({ pairKey: 1 }, { unique: true, partialFilterExpression: { kind: "roommate" }, name: "roommate_pair_unique" });
+conversationSchema.index({ exitListingId: 1, pairKey: 1 }, { unique: true, partialFilterExpression: { kind: "exit_listing" }, name: "exit_listing_pair_unique" });
 conversationSchema.index({ participantIds: 1, lastMessageAt: -1 });
 export const Conversation = defineModel<IConversation>("Conversation", conversationSchema);
 
@@ -392,6 +395,7 @@ export const ASSET_KINDS = [
   "chat_image",
   "room_share_image",
   "listing_authority_document",
+  "exit_listing_image",
 ] as const;
 export type AssetKind = (typeof ASSET_KINDS)[number];
 
@@ -402,6 +406,7 @@ export interface IAsset {
   landlordId?: ObjectId | null;
   listingId?: ObjectId | null;
   roomShareId?: ObjectId | null;
+  exitListingId?: ObjectId | null;
   conversationId?: ObjectId | null;
   verificationRequestId?: ObjectId | null;
   tenancyId?: ObjectId | null;
@@ -431,6 +436,7 @@ const assetSchema = new Schema<IAsset>(
     landlordId: { type: Schema.Types.ObjectId, ref: "User", default: null, immutable: true },
     listingId: { type: Schema.Types.ObjectId, ref: "Listing", default: null },
     roomShareId: { type: Schema.Types.ObjectId, ref: "RoomShareListing", default: null },
+    exitListingId: { type: Schema.Types.ObjectId, ref: "ExitListing", default: null },
     conversationId: { type: Schema.Types.ObjectId, ref: "Conversation", default: null },
     verificationRequestId: { type: Schema.Types.ObjectId, ref: "VerificationRequest", default: null },
     tenancyId: { type: Schema.Types.ObjectId, ref: "Tenancy", default: null },

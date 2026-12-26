@@ -14,7 +14,7 @@ const SIGNED_URL_TTL_SECONDS = 300;
  * Authenticated file delivery. Access is checked on every request; private files get a
  * 5-minute signed URL (Cloudinary) or are streamed by the app (local dev storage).
  */
-const PUBLIC_KINDS = new Set(["listing_image", "listing_floor_plan", "room_share_image"]);
+const PUBLIC_KINDS = new Set(["listing_image", "listing_floor_plan", "room_share_image", "exit_listing_image"]);
 
 export async function GET(req: import("next/server").NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {

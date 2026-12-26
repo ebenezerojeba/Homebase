@@ -23,14 +23,14 @@ export interface FilterOptions {
 export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: FilterOptions }) {
   const v = (k: string) => sp[k] ?? "";
   const facilities = new Set((sp.facilities ?? "").split(",").filter(Boolean));
-  const moreOpen = Boolean(sp.facilities || sp.furnishing || sp.accommodation || sp.bathrooms || sp.listing_type || sp.workplace_zone_id || sp.institution);
+  const moreOpen = Boolean(sp.facilities || sp.furnishing || sp.accommodation || sp.bathrooms || sp.listing_type || sp.workplace_zone_id || sp.institution || sp.bedrooms || sp.min_price);
   return (
-    <form method="get" action={o.action ?? "/homes"} className="space-y-4 rounded-2xl border border-cream-300 bg-white p-4 shadow-card" aria-label="Search filters">
+    <form method="get" action={o.action ?? "/homes"} className="border-y border-cream-300 bg-white sm:rounded-2xl sm:border" aria-label="Search filters">
       {Object.entries(o.hidden ?? {}).map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <label className="lg:col-span-2">
+      <div className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto] lg:items-end">
+        <label className="col-span-2 lg:col-span-1">
           <span className="mb-1 block text-xs font-semibold text-ink-600">Search</span>
-          <input name="q" defaultValue={v("q")} placeholder="Area, street, keyword" className={ctl} />
+          <input name="q" defaultValue={v("q")} placeholder="Area, street, keyword" list="filter-neighbourhoods" className={ctl} />
         </label>
         {LAUNCH_STATES.length > 1 ? (
           <label>
@@ -48,11 +48,6 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
             {LAGOS_LGAS.map((l) => <option key={l}>{l}</option>)}
           </select>
         </label>
-        <label>
-          <span className="mb-1 block text-xs font-semibold text-ink-600">Neighbourhood</span>
-          <input name="neighbourhood" defaultValue={v("neighbourhood")} placeholder="e.g. Yaba" list="filter-neighbourhoods" className={ctl} />
-          <datalist id="filter-neighbourhoods">{(o.neighbourhoods ?? []).map((n) => <option key={n} value={n} />)}</datalist>
-        </label>
         {v("city") ? <input type="hidden" name="city" value={v("city")} /> : null}
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Type</span>
@@ -62,19 +57,8 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
           </select>
         </label>
         <label>
-          <span className="mb-1 block text-xs font-semibold text-ink-600">Min rent / yr (₦)</span>
-          <input name="min_price" inputMode="numeric" pattern="[0-9]*" defaultValue={v("min_price")} placeholder="0" className={ctl} />
-        </label>
-        <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Max rent / yr (₦)</span>
           <input name="max_price" inputMode="numeric" pattern="[0-9]*" defaultValue={v("max_price")} placeholder="No max" className={ctl} />
-        </label>
-        <label>
-          <span className="mb-1 block text-xs font-semibold text-ink-600">Bedrooms</span>
-          <select name="bedrooms" defaultValue={v("bedrooms")} className={ctl}>
-            <option value="">Any</option>
-            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+</option>)}
-          </select>
         </label>
         <label>
           <span className="mb-1 block text-xs font-semibold text-ink-600">Sort by</span>
@@ -87,20 +71,38 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
             <option value="true_cost">Lowest true monthly cost</option>
           </select>
         </label>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-sm font-medium text-ink-800 lg:col-span-2">
+        <Button type="submit" size="lg" className="col-span-2 h-11 lg:col-span-1">Search homes</Button>
+      </div>
+
+      <details open={moreOpen} className="group border-t border-cream-300">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink-800 hover:bg-cream-50">
+          <SlidersHorizontal className="size-4" aria-hidden /> More filters <span className="font-normal text-ink-500">bedrooms, furnishing, amenities, campus, commute</span>
+        </summary>
+        <div className="grid gap-x-4 gap-y-5 px-4 pb-5 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-ink-800 sm:col-span-2 lg:col-span-4">
           {([["no_agency_fee", "No agency fee"], ["verified", "Verified (all checks)"], ["available_now", "Available now"], ["student_friendly", "Student-friendly"]] as const).map(([k, l]) => (
             <label key={k} className="inline-flex h-11 items-center gap-2">
               <input type="checkbox" name={k} value="true" defaultChecked={sp[k] === "true"} className="size-4 accent-emerald-700" /> {l}
             </label>
           ))}
         </div>
-      </div>
+        <label>
+          <span className="mb-1 block text-xs font-semibold text-ink-600">Neighbourhood</span>
+          <input name="neighbourhood" defaultValue={v("neighbourhood")} placeholder="e.g. Yaba" list="filter-neighbourhoods" className={ctl} />
+          <datalist id="filter-neighbourhoods">{(o.neighbourhoods ?? []).map((n) => <option key={n} value={n} />)}</datalist>
+        </label>
+        <label>
+          <span className="mb-1 block text-xs font-semibold text-ink-600">Bedrooms</span>
+          <select name="bedrooms" defaultValue={v("bedrooms")} className={ctl}>
+            <option value="">Any</option>
+            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="mb-1 block text-xs font-semibold text-ink-600">Min rent / yr (₦)</span>
+          <input name="min_price" inputMode="numeric" pattern="[0-9]*" defaultValue={v("min_price")} placeholder="0" className={ctl} />
+        </label>
 
-      <details open={moreOpen} className="group rounded-xl bg-cream-50 p-3">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-800">
-          <SlidersHorizontal className="size-4" aria-hidden /> More filters: workplace commute, campus, facilities
-        </summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="lg:col-span-2">
             <span className="mb-1 block text-xs font-semibold text-ink-600">Workplace (for true cost)</span>
             <select name="workplace_zone_id" defaultValue={v("workplace_zone_id")} className={ctl}>
@@ -126,7 +128,7 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
               <option value="">Any</option>
               {[30, 35, 40, 45, 50].map((p) => <option key={p} value={p}>{p}%</option>)}
             </select>
-            <span id="pct-help" className="mt-1 block text-[11px] text-ink-500">{o.hasIncome ? "Uses your private income" : "Add your income below to use this"}</span>
+            <span id="pct-help" className="mt-1 block text-xs text-ink-500">{o.hasIncome ? "Uses your private income" : "Add your income below to use this"}</span>
           </label>
           <label>
             <span className="mb-1 block text-xs font-semibold text-ink-600">Near campus</span>
@@ -181,11 +183,9 @@ export function SearchFilters({ sp, o }: { sp: Record<string, string>; o: Filter
         </div>
       </details>
       {v("view") ? <input type="hidden" name="view" value={v("view")} /> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit">Search homes</Button>
-        <Link href={o.action ?? "/homes"} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Clear filters</Link>
+      <div className="border-t border-cream-300 px-4 py-3">
+      {o.signedIn ? <IncomeControl hasIncome={o.hasIncome} /> : <p className="text-sm text-ink-600"><Link href="/login?next=/homes" className="font-semibold text-emerald-700 hover:underline">Sign in</Link> to filter by affordability. Your income stays private and is never shown to landlords.</p>}
       </div>
-      {o.signedIn ? <IncomeControl hasIncome={o.hasIncome} /> : <p className="text-xs text-ink-500"><Link href="/login?next=/homes" className="font-semibold text-emerald-700 hover:underline">Sign in</Link> to filter by affordability. Your income stays private and is never shown to landlords.</p>}
     </form>
   );
 }
@@ -195,7 +195,7 @@ function FacilityPicker({ selected }: { selected: Set<string> }) {
   return (
     <div className="flex flex-wrap gap-2">
       {LISTING_FACILITIES.map((f) => (
-        <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cream-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
+        <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-semibold text-ink-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-emerald-600">
           <input type="checkbox" name="facility" value={f} defaultChecked={selected.has(f)} className="sr-only" data-facility />
           {FACILITY_LABELS[f]}
         </label>

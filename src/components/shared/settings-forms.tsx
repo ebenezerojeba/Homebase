@@ -71,6 +71,10 @@ const PREFS: { type: string; label: string; roles: string[] }[] = [
   { type: "roommate_request", label: "Roommate requests and group invitations", roles: ["tenant"] },
   { type: "roommate_match", label: "Roommate matches", roles: ["tenant"] },
   { type: "room_share_update", label: "Room sharing requests", roles: ["tenant"] },
+  { type: "exit_approval", label: "ExitConnect: landlord approvals", roles: ["landlord", "tenant"] },
+  { type: "exit_enquiry", label: "ExitConnect: enquiries and decisions", roles: ["landlord", "tenant"] },
+  { type: "exit_inspection", label: "ExitConnect: inspections", roles: ["tenant"] },
+  { type: "exit_listing_update", label: "ExitConnect: changes to homes you follow", roles: ["tenant"] },
 ];
 
 export function NotificationPrefs({ role, optOut }: { role: string; optOut: string[] }) {

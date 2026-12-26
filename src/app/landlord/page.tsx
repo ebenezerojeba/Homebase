@@ -5,6 +5,7 @@ import { CollectionTrend } from "@/components/charts/collection-trend";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader, Stat } from "@/components/ui/card";
+import { FigureStrip } from "@/components/ui/figures";
 import { EmptyState } from "@/components/ui/feedback";
 import { Money } from "@/components/ui/misc";
 import { formatDate } from "@/lib/dates";
@@ -12,36 +13,50 @@ import { formatKobo } from "@/lib/money";
 import { requirePageActor } from "@/server/auth/current";
 import { landlordDashboard } from "@/server/services/reports";
 import { connectDb } from "@/server/db";
-import { Listing, ListingApplication, ViewingBooking } from "@/server/models";
+import { LandlordApproval, Listing, ListingApplication, ViewingBooking } from "@/server/models";
 import type { Actor } from "@/server/auth/actor";
 
 /** Marketplace numbers for the overview (live listings, interest, pending actions). */
 async function marketStats(actor: Actor) {
   await connectDb();
-  const [agg, inspections, applications] = await Promise.all([
+  const [agg, inspections, applications, approvals] = await Promise.all([
     Listing.aggregate<{ _id: null; live: number; views: number; saves: number; enquiries: number; total: number }>([
       { $match: { landlordId: new mongoose.Types.ObjectId(actor.userId), status: { $ne: "removed" } } },
       { $group: { _id: null, total: { $sum: 1 }, live: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } }, views: { $sum: "$stats.views" }, saves: { $sum: "$stats.saves" }, enquiries: { $sum: "$stats.enquiries" } } },
     ]),
     ViewingBooking.countDocuments({ landlordId: actor.userId, status: { $in: ["requested", "confirmed"] }, startsAt: { $gte: new Date() } }),
     ListingApplication.countDocuments({ landlordId: actor.userId, status: { $in: ["submitted", "reviewing"] } }),
+    LandlordApproval.countDocuments({ landlordId: actor.userId, status: "pending", expiresAt: { $gt: new Date() } }),
   ]);
-  return { ...(agg[0] ?? { total: 0, live: 0, views: 0, saves: 0, enquiries: 0 }), inspections, applications };
+  return { ...(agg[0] ?? { total: 0, live: 0, views: 0, saves: 0, enquiries: 0 }), inspections, applications, approvals };
 }
 
 function MarketStrip({ m }: { m: Awaited<ReturnType<typeof marketStats>> }) {
   return (
-    <Card className="mb-6">
-      <CardHeader title="Listings" description="Advertise vacant homes directly to renters." action={<Link href="/landlord/listings" className="text-sm font-semibold text-emerald-700 hover:underline">{m.total ? "Manage" : "Create a listing"}</Link>} />
-      <CardBody className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Live" value={m.live} />
-        <Stat label="Views" value={m.views} />
-        <Stat label="Saves" value={m.saves} />
-        <Stat label="Enquiries" value={m.enquiries} />
-        <Stat label="Upcoming inspections" value={m.inspections} />
-        <Stat label="Open applications" value={m.applications} />
-      </CardBody>
-    </Card>
+    <section className="mb-8" aria-labelledby="listings">
+      <div className="mb-3 flex items-baseline justify-between gap-4"><h2 id="listings" className="text-xl font-bold text-ink-900">Your listings</h2><Link href="/landlord/listings" className="text-sm font-semibold text-emerald-700 underline underline-offset-4">Manage</Link></div>
+      <FigureStrip
+        items={[
+          { label: "Live", value: m.live, href: "/landlord/listings" },
+          { label: "Views", value: m.views },
+          { label: "Saves", value: m.saves },
+          { label: "Enquiries", value: m.enquiries, href: "/landlord/messages" },
+          { label: "Upcoming inspections", value: m.inspections, href: "/landlord/viewings" },
+          { label: "Open applications", value: m.applications, href: "/landlord/applications" },
+        ]}
+      />
+    </section>
+  );
+}
+
+/** Yellow, because a home is about to be free and the tenant can't go ahead without an answer. */
+function ApprovalPrompt({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <Link href="/landlord/exit-connect" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-danfo-100 px-5 py-4 text-ink-900 hover:bg-danfo-500/40">
+      <span><strong>{n === 1 ? "A tenant is moving out and needs your answer" : `${n} tenants are moving out and need your answer`}</strong><span className="block text-sm">They can&apos;t arrange visits until you approve the listing.</span></span>
+      <span className="font-bold underline underline-offset-4">Review</span>
+    </Link>
   );
 }
 
@@ -56,6 +71,7 @@ export default async function LandlordOverview() {
     return (
       <>
         <PageHeader title={`Welcome, ${first}`} description="List a vacant home to find a tenant, or set up a property you already let." actions={<ButtonLink href="/landlord/listings/new" variant="outline">List a vacant home</ButtonLink>} />
+        <ApprovalPrompt n={market.approvals} />
         {market.total ? <MarketStrip m={market} /> : null}
         <EmptyState
           icon={<Building2 className="size-6" />}
@@ -71,7 +87,7 @@ export default async function LandlordOverview() {
     <>
       <PageHeader
         title={`Good day, ${first}`}
-        description={`Year to date · ${formatDate(d.period.from)} – ${formatDate(d.period.to)}`}
+        description={`Year to date, ${formatDate(d.period.from)} – ${formatDate(d.period.to)}`}
         actions={
           <>
             <ButtonLink href="/landlord/payments?record=1" variant="outline">Record a payment</ButtonLink>
@@ -80,15 +96,14 @@ export default async function LandlordOverview() {
         }
       />
 
-      {market.total ? <MarketStrip m={market} /> : null}
-
+      <ApprovalPrompt n={market.approvals} />
       {d.pendingClaims.count > 0 ? (
         <Link href="/landlord/reconciliation" className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm text-amber-700 transition-colors hover:bg-amber-100">
           <ClipboardCheck className="size-5 shrink-0" aria-hidden />
           <span className="flex-1">
             <strong className="font-semibold">{d.pendingClaims.count} payment{d.pendingClaims.count === 1 ? "" : "s"} awaiting your review</strong> ({formatKobo(d.pendingClaims.totalKobo)}). Check your bank records, then confirm or reject.
           </span>
-          <span className="font-semibold">Review →</span>
+          <span className="font-semibold">Review</span>
         </Link>
       ) : null}
 
@@ -104,6 +119,8 @@ export default async function LandlordOverview() {
         <Stat label="Deposits held" value={formatKobo(d.depositsHeldKobo)} hint="Not counted as rent income" />
         <Stat label="Open repairs" value={d.openMaintenance} hint={<Link href="/landlord/maintenance?open=true" className="text-emerald-700 hover:underline">View requests</Link>} icon={<Wrench className="size-4" />} />
       </div>
+
+      {market.total ? <div className="mt-8"><MarketStrip m={market} /></div> : null}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">

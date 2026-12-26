@@ -10,7 +10,7 @@ test("public marketplace pages fit a 360px phone", async ({ browser }) => {
   const phone = await browser.newPage({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 
   await phone.goto("/");
-  await expect(phone.getByRole("heading", { name: /Rent directly from the landlord/ })).toBeVisible();
+  await expect(phone.getByRole("heading", { name: /Your next home is closer than you think/ })).toBeVisible();
   await noHorizontalOverflow(phone);
 
   await phone.goto("/homes");

@@ -16,6 +16,7 @@ interface Props {
   propertyId?: string;
   listingId?: string;
   roomShareId?: string;
+  exitListingId?: string;
   conversationId?: string;
   replacesAssetId?: string;
   accept?: string;
@@ -23,6 +24,8 @@ interface Props {
   max?: number;
   label?: string;
   hint?: string;
+  /** The page already shows what was uploaded, so don't repeat it as a list of file names. */
+  hideList?: boolean;
   onChange: (files: UploadedFile[]) => void;
   /** True while a file is uploading, so forms can hold their submit button until attachments are saved. */
   onBusyChange?: (busy: boolean) => void;
@@ -59,7 +62,7 @@ export async function compressImage(file: File, maxSide = 2000, quality = 0.82):
 }
 
 /** Uploads with progress via XHR. The server re-validates type, size and content; `accept` is only a hint. */
-export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId, conversationId, replacesAssetId, accept = "image/jpeg,image/png,image/webp,application/pdf", multiple, max = 4, label = "Attach files", hint, onChange, onBusyChange }: Props) {
+export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId, exitListingId, conversationId, replacesAssetId, accept = "image/jpeg,image/png,image/webp,application/pdf", multiple, max = 4, label = "Attach files", hint, hideList, onChange, onBusyChange }: Props) {
   const inputId = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -75,6 +78,7 @@ export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId
       if (propertyId) fd.append("propertyId", propertyId);
       if (listingId) fd.append("listingId", listingId);
       if (roomShareId) fd.append("roomShareId", roomShareId);
+      if (exitListingId) fd.append("exitListingId", exitListingId);
       if (conversationId) fd.append("conversationId", conversationId);
       if (replacesAssetId) fd.append("replacesAssetId", replacesAssetId);
       const xhr = new XMLHttpRequest();
@@ -132,7 +136,7 @@ export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId
       >
         <Paperclip className="size-4 text-emerald-700" aria-hidden />
         <span className="font-medium">{label}</span>
-        <span className="text-xs text-ink-500">{hint ?? "JPG, PNG, WebP or PDF · up to 4 MB (large photos are resized automatically)"}</span>
+        <span className="text-xs text-ink-500">{hint ?? "JPG, PNG, WebP or PDF, up to 4 MB. Large photos are resized."}</span>
       </label>
       <input id={inputId} ref={ref} type="file" className="sr-only" accept={accept} multiple={multiple} onChange={(e) => onPick(e.target.files)} disabled={files.length >= max} />
       {progress ? (
@@ -144,7 +148,7 @@ export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId
         </div>
       ) : null}
       {error ? <p className="text-xs font-medium text-rose-700" role="alert">{error}</p> : null}
-      {files.length ? (
+      {files.length && !hideList ? (
         <ul className="space-y-1.5">
           {files.map((f) => (
             <li key={f.id} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-cream-300">

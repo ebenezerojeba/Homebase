@@ -25,18 +25,18 @@ interface Slot {
 export function ListingActions({ listingId, title, viewerRole, isOwner, status }: { listingId: string; title: string; viewerRole: "tenant" | "landlord" | "admin" | null; isOwner: boolean; status: string }) {
   if (isOwner) {
     return (
-      <div className="space-y-2 rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+      <div className="space-y-2 p-5">
         <p className="font-bold text-ink-900">This is your listing</p>
         <Link href={`/landlord/listings/${listingId}`} className={buttonClass("primary", "md", "w-full")}>Manage listing</Link>
       </div>
     );
   }
   if (status !== "published") {
-    return <div className="rounded-2xl border border-cream-300 bg-white p-5 text-sm text-ink-700 shadow-card">{status === "let" ? "This home has been let." : "This listing isn't taking enquiries right now."}</div>;
+    return <div className="p-5 text-sm text-ink-700">{status === "let" ? "This home has been let." : "This listing isn't taking enquiries right now."}</div>;
   }
   if (!viewerRole) {
     return (
-      <div className="space-y-3 rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+      <div className="space-y-3 p-5">
         <p className="font-bold text-ink-900">Interested in this home?</p>
         <p className="text-sm text-ink-600">Sign in to message the landlord, book an inspection or apply. Your phone number stays private.</p>
         <Link href={`/login?next=/homes/${listingId}`} className={buttonClass("primary", "md", "w-full")}>Sign in to contact</Link>
@@ -45,10 +45,10 @@ export function ListingActions({ listingId, title, viewerRole, isOwner, status }
     );
   }
   if (viewerRole !== "tenant") {
-    return <div className="rounded-2xl border border-cream-300 bg-white p-5 text-sm text-ink-700 shadow-card">Sign in with a home-seeker account to contact the landlord.</div>;
+    return <div className="p-5 text-sm text-ink-700">Sign in with a home-seeker account to contact the landlord.</div>;
   }
   return (
-    <div className="space-y-3 rounded-2xl border border-cream-300 bg-white p-5 shadow-card">
+    <div className="space-y-3 p-5">
       <p className="font-bold text-ink-900">Interested in this home?</p>
       <EnquireDialog listingId={listingId} title={title} />
       <BookInspectionDialog listingId={listingId} />

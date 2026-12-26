@@ -7,11 +7,27 @@
  */
 @theme {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  /* Headings only. Semi-condensed, close to painted Lagos signage; set at 86% width in the base layer. */
+  --font-display: var(--font-archivo), var(--font-manrope), "Arial Narrow", sans-serif;
 
   --color-navy: #0b1f3a;
   --color-teal: #12a58b;
   --color-teal-bright: #2dd4af;
   --color-mist: #f4f6f5;
+
+  /* Lagoon: every large dark surface (footer, bands, dashboard sidebar). Navy stays for text and buttons. */
+  --color-lagoon-950: #04231f;
+  --color-lagoon-900: #08332d;
+  --color-lagoon-800: #0c443c;
+  --color-lagoon-700: #155a50;
+  --color-lagoon-300: #9cc4bb;
+  --color-lagoon-200: #c4ddd7;
+  --color-lagoon-100: #dfece8;
+  /* Danfo yellow has one meaning: a home that is about to be free. Never used as decoration. */
+  --color-danfo-500: #f4bc2c;
+  --color-danfo-100: #fdeec3;
+  --color-danfo-50: #fef8e6;
+  --color-danfo-800: #6b4a00;
 
   --color-cream-50: #fafbfb;
   --color-cream-100: #f4f6f5;
@@ -53,8 +69,13 @@
   --color-sky-50: #eef5fb;
   --color-sky-700: #285e8a;
 
-  --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgb(11 31 58 / 0.04), 0 4px 16px -6px rgb(11 31 58 / 0.08);
+  /* Tighter corners than the framework defaults: controls 8px, panels 10px, sheets 14px. */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
+  --radius-card: 0.625rem;
+  --shadow-card: 0 1px 0 rgb(11 31 58 / 0.04);
   --shadow-pop: 0 10px 40px -12px rgb(11 31 58 / 0.25);
 
   --animate-fade-in: fade-in 180ms ease-out;
@@ -79,15 +100,35 @@
   body {
     min-height: 100dvh;
   }
+  h1, h2 {
+    font-family: var(--font-display);
+    font-stretch: 86%;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
   :focus-visible {
     outline: 2px solid var(--color-emerald-600);
     outline-offset: 2px;
     border-radius: 6px;
   }
+  .select-chevron {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23475569'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 18px;
+  }
   ::selection {
     background: var(--color-emerald-100);
   }
+  /* A listing photo grows into the gallery when its page opens. Everything else swaps instantly. */
+  ::view-transition-group(.photo) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
   @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+      animation: none !important;
+    }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
@@ -95,7 +136,21 @@
   }
 }
 
+/* Homepage illustration: the building goes up floor by floor, once, on load. */
+.lb-rise { animation: lb-rise 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes lb-rise {
+  from { opacity: 0; transform: translateY(46px); }
+  to { opacity: 1; transform: none; }
+}
+.lb-tag { animation: fade-in 300ms ease-out 900ms both; }
+
 @layer utilities {
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 86%;
+  }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
   .tabular { font-variant-numeric: tabular-nums; }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 }

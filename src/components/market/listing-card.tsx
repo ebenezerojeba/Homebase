@@ -1,5 +1,6 @@
-import { BadgeCheck, Bath, BedDouble, Camera, Clock, Star } from "lucide-react";
+import { BadgeCheck, Camera, Clock } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { CATEGORY_LABELS, FACILITY_LABELS, type ListingCategory, type ListingFacility } from "@/lib/marketplace";
 import { formatNaira, nairaFromKobo } from "@/lib/money";
 import { cn } from "@/lib/cn";
@@ -27,62 +28,61 @@ export function VerificationPill({ level, className }: { level: string; classNam
   const label = PILL[level];
   if (!label) return null;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold shadow-sm", level === "property_verified" ? "text-emerald-800" : "text-ink-800", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-bold", level === "property_verified" ? "text-emerald-800" : "text-ink-800", className)}>
       <BadgeCheck className="size-3.5" aria-hidden /> {label}
     </span>
   );
 }
 
-export function ListingCard({ item, canSave, hrefBase = "/homes" }: { item: Card; canSave?: boolean; hrefBase?: string }) {
+/** `morph` links the photo to the gallery on the listing page. Use it only where each home appears once. */
+export function ListingCard({ item, canSave, hrefBase = "/homes", morph }: { item: Card; canSave?: boolean; hrefBase?: string; morph?: boolean }) {
   const confirmed = confirmedLabel(item.lastConfirmedAt);
-  return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-cream-300 bg-white shadow-card transition-shadow hover:shadow-pop">
-      <Link href={`${hrefBase}/${item.id}`} className="flex flex-1 flex-col focus-visible:outline-offset-[-2px]">
-        <div className="relative aspect-[4/3] overflow-hidden bg-cream-200">
-          {item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.imageUrl} alt={item.title} loading="lazy" decoding="async" className="size-full object-cover text-transparent transition-transform duration-500 group-hover:scale-[1.03]" />
-          ) : (
-            <div className="grid size-full place-items-center bg-gradient-to-br from-cream-100 to-cream-300 text-ink-500">
-              <span className="flex flex-col items-center gap-1.5 text-xs font-semibold">
-                <Camera className="size-7" aria-hidden />
-                Awaiting photographs
-              </span>
-            </div>
-          )}
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {item.featured ? <span className="inline-flex items-center gap-1 rounded-full bg-ink-900/85 px-2 py-0.5 text-[11px] font-bold text-white"><Star className="size-3" aria-hidden /> Featured</span> : null}
-            {item.noAgencyFee ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink-900">No agency fee</span> : null}
-            <VerificationPill level={item.verification} />
-          </div>
-          {item.imageCount > 1 ? <span className="absolute bottom-2 right-2 rounded-md bg-ink-900/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">{item.imageCount} photos</span> : null}
+  const facts = [
+    item.category !== "commercial" && item.bedrooms ? `${item.bedrooms} bed` : null,
+    `${item.bathrooms} bath`,
+    ...item.facilities.slice(0, 2).map((f) => FACILITY_LABELS[f as ListingFacility] ?? f),
+  ].filter(Boolean);
+  const photo = (
+    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-cream-200">
+      {item.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.imageUrl} alt={item.title} loading="lazy" decoding="async" className="size-full object-cover text-transparent transition-transform duration-500 group-hover:scale-[1.025]" />
+      ) : (
+        <div className="grid size-full place-items-center text-sm font-semibold text-ink-500">
+          <span className="flex flex-col items-center gap-1.5"><Camera className="size-6" aria-hidden /> Awaiting photographs</span>
         </div>
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <p className="tabular text-lg font-extrabold tracking-tight text-ink-900">
-            {nairaFromKobo(item.rentKobo)}
-            <span className="text-sm font-semibold text-ink-500">{PERIOD[item.rentPeriod as keyof typeof PERIOD]}</span>
-            {item.negotiable ? <span className="ml-2 align-middle text-[11px] font-semibold text-ink-500">Negotiable</span> : null}
+      )}
+      <div className="absolute left-3 top-3 flex max-w-[75%] flex-wrap gap-1.5">
+        {item.featured ? <span className="rounded-lg bg-ink-900 px-2 py-1 text-xs font-bold text-white">Featured</span> : null}
+        <VerificationPill level={item.verification} />
+      </div>
+      {item.imageCount > 1 ? <span className="absolute bottom-3 right-3 rounded-lg bg-ink-900/75 px-2 py-0.5 text-xs font-semibold text-white">{item.imageCount} photos</span> : null}
+    </div>
+  );
+  return (
+    <article className="group relative">
+      <Link href={`${hrefBase}/${item.id}`} className="block rounded-2xl focus-visible:outline-offset-4">
+        {morph ? <ViewTransition name={`home-${item.id}`} share="photo" default="none">{photo}</ViewTransition> : photo}
+        <div className="pt-3.5">
+          <p className="tabular flex flex-wrap items-baseline gap-x-1.5">
+            <span className="display text-xl font-bold text-ink-900">{nairaFromKobo(item.rentKobo)}</span>
+            <span className="text-sm text-ink-500">{PERIOD[item.rentPeriod as keyof typeof PERIOD]}{item.negotiable ? ", negotiable" : ""}</span>
           </p>
-          <h3 className="line-clamp-1 font-bold text-ink-900">{item.title}</h3>
-          <p className="line-clamp-1 text-sm text-ink-600">
-            {item.location.neighbourhood}, {item.location.lga} · {CATEGORY_LABELS[item.category as ListingCategory] ?? item.category}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-600">
-            {item.category !== "commercial" ? <span className="inline-flex items-center gap-1"><BedDouble className="size-3.5" aria-hidden />{item.bedrooms} bed</span> : null}
-            <span className="inline-flex items-center gap-1"><Bath className="size-3.5" aria-hidden />{item.bathrooms} bath</span>
-            {item.facilities.slice(0, 2).map((f) => <span key={f}>{FACILITY_LABELS[f as ListingFacility] ?? f}</span>)}
-          </div>
-          {item.moveInTotalKobo > item.rentKobo ? <p className="tabular text-xs text-ink-600">Total to move in: <strong className="text-ink-900">{nairaFromKobo(item.moveInTotalKobo)}</strong></p> : null}
+          <h3 className="mt-0.5 line-clamp-1 font-bold text-ink-900 decoration-ink-300 underline-offset-4 group-hover:underline">{item.title}</h3>
+          <p className="line-clamp-1 text-sm text-ink-600">{item.location.neighbourhood}, {item.location.lga}. {CATEGORY_LABELS[item.category as ListingCategory] ?? item.category}</p>
+          <p className="mt-1 line-clamp-1 text-sm text-ink-600">{facts.join(", ")}</p>
+          {item.moveInTotalKobo > item.rentKobo ? <p className="tabular mt-2 text-sm text-ink-600">Total to move in: <strong className="text-ink-900">{nairaFromKobo(item.moveInTotalKobo)}</strong></p> : null}
+          {item.noAgencyFee ? <p className="mt-2 text-sm font-bold text-emerald-700">No agency fee</p> : null}
           {item.commute ? (
-            <div className="rounded-xl bg-cream-100 p-2.5 text-xs text-ink-700">
+            <div className="mt-2 border-l-2 border-emerald-600 pl-3 text-sm text-ink-700">
               <p className="tabular">
                 {formatNaira(Math.round(item.annualRentKobo / 1200))}/mo rent + {formatNaira(item.commute.typicalNaira)}/mo commute ={" "}
                 <strong className="font-extrabold text-ink-900">{formatNaira(item.commute.trueCostTypicalNaira)} true cost</strong>
               </p>
-              <p className="mt-0.5 inline-flex items-center gap-1 text-ink-500"><Clock className="size-3" aria-hidden />~{item.commute.oneWayMinutes} min to {item.commute.destination}{item.commute.affordability ? ` · ${item.commute.affordability}` : ""}</p>
+              <p className="mt-0.5 inline-flex items-center gap-1 text-ink-500"><Clock className="size-3.5" aria-hidden />About {item.commute.oneWayMinutes} min to {item.commute.destination}{item.commute.affordability ? `. ${item.commute.affordability}` : ""}</p>
             </div>
           ) : null}
-          <p className="mt-auto pt-1 text-xs text-ink-400">{confirmed ?? relativeDate(item.publishedAt)}</p>
+          <p className="mt-2 text-xs text-ink-500">{confirmed ?? relativeDate(item.publishedAt)}</p>
         </div>
       </Link>
       {canSave ? (
@@ -94,10 +94,10 @@ export function ListingCard({ item, canSave, hrefBase = "/homes" }: { item: Card
   );
 }
 
-export function ListingGrid({ items, canSave, hrefBase }: { items: Card[]; canSave?: boolean; hrefBase?: string }) {
+export function ListingGrid({ items, canSave, hrefBase, morph }: { items: Card[]; canSave?: boolean; hrefBase?: string; morph?: boolean }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((i) => <ListingCard key={i.id} item={i} canSave={canSave} hrefBase={hrefBase} />)}
+    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((i) => <ListingCard key={i.id} item={i} canSave={canSave} hrefBase={hrefBase} morph={morph} />)}
     </div>
   );
 }

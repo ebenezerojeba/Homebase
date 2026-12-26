@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/reports", label: "Reports", icon: "flag" } as NavItem,
         ]
       : []),
+    ...(can("moderation") || can("analytics") ? [{ href: "/admin/exit-connect", label: "ExitConnect", icon: "exit" } as NavItem] : []),
     ...(can("verification") ? [{ href: "/admin/verification", label: "Verification", icon: "verification" } as NavItem, { href: "/admin/partners", label: "Partners", icon: "partner" } as NavItem] : []),
     ...(can("commute_data") ? [{ href: "/admin/commute", label: "Commute data", icon: "commute" } as NavItem] : []),
     { href: "/admin/users", label: "Users", icon: "tenants", primary: true },

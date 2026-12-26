@@ -15,6 +15,7 @@ import {
   Building2,
   ClipboardCheck,
   DoorOpen,
+  Truck,
   FileText,
   Home,
   KeyRound,
@@ -74,6 +75,7 @@ const ICONS = {
   partner: Building2,
   map: MapPin,
   upload: Upload,
+  exit: Truck,
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -115,20 +117,20 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
           "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
           dark
             ? active
-              ? "bg-white/10 text-white"
-              : "text-ink-300 hover:bg-white/5 hover:text-white"
+              ? "bg-white text-ink-900"
+              : "text-lagoon-200 hover:bg-white/5 hover:text-white"
             : active
               ? "bg-ink-900 text-white"
               : "text-ink-600 hover:bg-cream-200 hover:text-ink-900",
         )}
       >
         <Icon
-          className={cn("size-[18px]", active ? "text-emerald-500" : dark ? "text-ink-400 group-hover:text-emerald-500" : "text-sage-500 group-hover:text-emerald-700")}
+          className={cn("size-[18px]", active ? (dark ? "text-emerald-700" : "text-emerald-500") : dark ? "text-lagoon-300 group-hover:text-white" : "text-sage-500 group-hover:text-emerald-700")}
           aria-hidden
         />
         <span className="flex-1">{item.label}</span>
         {item.badge ? (
-          <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs font-semibold", active || dark ? "bg-emerald-500 text-ink-900" : "bg-amber-100 text-amber-700")}>{item.badge > 99 ? "99+" : item.badge}</span>
+          <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs font-semibold", active || dark ? "bg-danfo-500 text-ink-900" : "bg-amber-100 text-amber-700")}>{item.badge > 99 ? "99+" : item.badge}</span>
         ) : null}
       </Link>
     );
@@ -137,7 +139,7 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[260px_1fr]">
       {/* Desktop sidebar */}
-      <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-ink-900 md:flex">
+      <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-lagoon-900 md:flex">
         <div className="flex h-[4.5rem] items-center px-5">
           <Link href={root} aria-label={`${APP_NAME} home`} className="rounded-lg focus-visible:outline-emerald-500">
             <Logo tone="onDark" size="md" />
@@ -150,14 +152,14 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
         </nav>
         <div className="border-t border-white/10 p-3">
           <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-            <span className="grid size-9 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-ink-900" aria-hidden>
+            <span className="grid size-9 place-items-center rounded-xl bg-lagoon-200 text-sm font-bold text-ink-900" aria-hidden>
               {user.name.slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-              <p className="text-xs text-ink-400">{user.roleLabel}</p>
+              <p className="text-xs text-lagoon-300">{user.roleLabel}</p>
             </div>
-            <button onClick={logout} className="rounded-lg p-2 text-ink-300 hover:bg-white/10 hover:text-white focus-visible:outline-emerald-500" aria-label="Sign out">
+            <button onClick={logout} className="rounded-lg p-2 text-lagoon-200 hover:bg-white/10 hover:text-white focus-visible:outline-emerald-500" aria-label="Sign out">
               <LogOut className="size-4" />
             </button>
           </div>
@@ -166,7 +168,7 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
 
       <div className="flex min-w-0 flex-col">
         {/* Mobile top bar */}
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-cream-300 bg-white/90 px-4 backdrop-blur md:hidden">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-cream-300 bg-white px-4 md:hidden">
           <Link href={root} aria-label={`${APP_NAME} home`}>
             <Logo size="sm" compact />
           </Link>
@@ -182,7 +184,7 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="no-print safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-cream-300 bg-white/95 backdrop-blur md:hidden" aria-label="Main">
+      <nav className="no-print safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-cream-300 bg-white md:hidden" aria-label="Main">
         <ul className="grid grid-cols-5">
           {primary.map((item) => {
             const Icon = ICONS[item.icon];

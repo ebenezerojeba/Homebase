@@ -5,3 +5,4 @@ export * from "./ledger";
 export * from "./activity";
 export * from "./marketplace";
 export * from "./commute";
+export * from "./exit-connect";

@@ -126,6 +126,16 @@ Messages are persisted (cursor pagination, read receipts, retry-safe sends via `
 - **Addresses**: the street line and exact point are shown only to the owner, admins and renters with a confirmed or completed inspection; everyone else sees the area and a point rounded to about 100 m.
 - **Messaging**: conversations have a `kind` (tenancy, listing, room_share, roommate, group). Marketplace chats accept photos (`chat_image`), respect blocks and can be reported.
 
+## ExitConnect
+
+Upcoming vacancies and room replacements listed by outgoing tenants, with landlord approval. See [EXITCONNECT.md](EXITCONNECT.md). It adds four collections (`exitlistings`, `landlordapprovals`, `exitenquiries`, `exitinspections`) and reuses the marketplace's messaging, notifications, reports, blocks, assets and jobs.
+
+## Interface
+
+- **Tokens** are in `src/app/globals.css` (`@theme`): navy for text and primary buttons, lagoon green for large dark surfaces, teal for links and trust, danfo yellow only for a home about to be free. Archivo (condensed) sets headings; Manrope sets everything else.
+- **Motion** (`src/lib/motion.ts`, `src/components/motion/provider.tsx`): interface motion uses `m.*` from `motion/react-m` inside a strict `LazyMotion`, so the full `motion` component can't be imported by accident. GSAP is used only by the homepage hero, inside `gsap.matchMedia()` and reverted on unmount. With reduced motion on, nothing moves and all content is visible.
+- **Imagery**: homes are shown only with photos their owners uploaded. The drawn building on the homepage and sign-in pages is decoration and never stands in for a listing.
+
 ## Known limitations
 
 - **No automatic bank-transfer verification.** No bank data source is connected; transfers are confirmed by the landlord. Matching suggestions are prompts, not verification.

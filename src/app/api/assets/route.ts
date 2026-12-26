@@ -13,6 +13,7 @@ const meta = z.object({
   replacesAssetId: objectId.optional(),
   listingId: objectId.optional(),
   roomShareId: objectId.optional(),
+  exitListingId: objectId.optional(),
   conversationId: objectId.optional(),
 });
 
@@ -36,6 +37,7 @@ export const POST = authed({ roles: ["landlord", "tenant", "admin"], rateLimit: 
     replacesAssetId: form.get("replacesAssetId") || undefined,
     listingId: form.get("listingId") || undefined,
     roomShareId: form.get("roomShareId") || undefined,
+    exitListingId: form.get("exitListingId") || undefined,
     conversationId: form.get("conversationId") || undefined,
   });
   const asset = await uploadAsset(actor, { ...m, fileName: file.name, body: Buffer.from(await file.arrayBuffer()) });

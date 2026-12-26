@@ -81,7 +81,8 @@ describe("external payment claims", () => {
     await generateCharges(tenancyId, addDays(todayInBusinessTz(), 80));
     bal = await computeBalance(tenancyId);
     expect(bal.creditKobo).toBe(0);
-    const next = await RentCharge.find({ tenancyId }).sort({ dueDate: -1 }).limit(1).lean();
+    // The earliest new charge: near a short month, 80 days ahead can cover two new periods.
+    const next = await RentCharge.find({ tenancyId, _id: { $nin: open.map((c) => c._id) } }).sort({ dueDate: 1 }).limit(1).lean();
     expect(next[0]?.allocatedKobo).toBe(30_000_00);
     const rec = await reconcileTenancy(landlord, tenancyId);
     expect(rec.issues).toEqual({ inconsistentCharges: 0, inconsistentPayments: 0, confirmedWithoutReceipt: 0, activeAllocationsOnUnconfirmedPayments: 0 });

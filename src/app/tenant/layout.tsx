@@ -26,6 +26,8 @@ export default async function TenantLayout({ children }: { children: React.React
   const searchNav: NavItem[] = [
     { href: "/homes", label: "Find a home", icon: "search", primary: !hasTenancy },
     { href: "/tenant/saved", label: "Saved homes", icon: "saved", primary: !hasTenancy },
+    { href: "/tenant/exit-connect", label: "Moving out", icon: "exit" },
+    { href: "/exit-connect", label: "Upcoming vacancies", icon: "overview" },
     { href: "/tenant/viewings", label: "Inspections & applications", icon: "viewings" },
     { href: "/tenant/roommates", label: "Roommates", icon: "roommates" },
     { href: "/tenant/rooms", label: "Room sharing", icon: "rooms" },

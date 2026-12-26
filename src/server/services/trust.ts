@@ -8,6 +8,7 @@ import {
   Asset,
   Block,
   Conversation,
+  ExitListing,
   Listing,
   Message,
   REPORT_REASONS,
@@ -38,6 +39,7 @@ export const AUTO_FLAG_REPORTS = 3;
 export const verificationInput = z.object({
   type: z.enum(VERIFICATION_TYPES),
   listingId: objectId.optional(),
+  exitListingId: objectId.optional(),
   documentAssetIds: z.array(objectId).min(1, "Attach at least one document").max(6),
   note: shortText(1000).optional(),
 });
@@ -49,6 +51,7 @@ export const verificationInput = z.object({
 export async function submitVerification(actor: Actor, input: z.infer<typeof verificationInput>) {
   await connectDb();
   if (actor.role === "admin") throw errors.forbidden();
+  if (input.type === "tenancy" || input.exitListingId) return submitExitVerification(actor, input);
   const needsListing = input.type !== "identity";
   if (needsListing && actor.role !== "landlord") throw errors.forbidden("Only landlords can verify property listings");
   if (needsListing && !input.listingId) throw errors.validation("Choose the listing these documents are for", { listingId: ["Required"] });
@@ -63,6 +66,24 @@ export async function submitVerification(actor: Actor, input: z.infer<typeof ver
   await Asset.updateMany({ _id: { $in: docs } }, { $set: { verificationRequestId: r._id } });
   if (needsListing) await Listing.updateOne({ _id: input.listingId, verification: "unverified" }, { $set: { verification: "pending" } });
   await audit(actor, "verification.submitted", "VerificationRequest", r._id.toString(), { type: input.type });
+  return r.toObject();
+}
+
+/**
+ * ExitConnect documents. The outgoing tenant proves they live there (agreement, utility bill); the landlord
+ * proves ownership or authority. Neither changes landlord approval, which only the landlord can give.
+ */
+async function submitExitVerification(actor: Actor, input: z.infer<typeof verificationInput>) {
+  if (!input.exitListingId) throw errors.validation("Choose the listing these documents are for", { exitListingId: ["Required"] });
+  const proofOfTenancy = input.type === "tenancy";
+  if (!proofOfTenancy && input.type !== "ownership" && input.type !== "authority") throw errors.validation("This document type doesn't apply here");
+  const l = await ExitListing.findOne({ _id: input.exitListingId, ...(proofOfTenancy ? { ownerId: actor.userId } : { landlordId: actor.userId, approvedAt: { $ne: null } }) }).select("_id").lean();
+  if (!l) throw errors.notFound("Listing not found");
+  const docs = await assertOwnAssetsWhere(actor, input.documentAssetIds, {}, ["verification_document"]);
+  if (await VerificationRequest.exists({ userId: actor.userId, type: input.type, exitListingId: l._id, status: { $in: ["pending", "more_info"] } })) throw errors.conflict("You already have a request awaiting review for this");
+  const r = await VerificationRequest.create({ userId: actor.userId, type: input.type, exitListingId: l._id, documentAssetIds: docs, note: input.note ?? null });
+  await Asset.updateMany({ _id: { $in: docs } }, { $set: { verificationRequestId: r._id } });
+  await audit(actor, "verification.submitted", "VerificationRequest", r._id.toString(), { type: input.type, exitListingId: l._id.toString() });
   return r.toObject();
 }
 
@@ -112,6 +133,10 @@ export async function decideVerification(actor: Actor, id: string, input: z.infe
   if (input.decision === "approved") {
     if (r.type === "identity") {
       await User.updateOne({ _id: r.userId }, { $set: { identityVerifiedAt: now } });
+      // Approvals this landlord already gave can now be shown as coming from a verified person.
+      await ExitListing.updateMany({ landlordId: r.userId, approvalLevel: "unconfirmed" }, { $set: { approvalLevel: "confirmed" } });
+    } else if (r.exitListingId) {
+      await ExitListing.updateOne({ _id: r.exitListingId }, { $set: r.type === "tenancy" ? { "checks.tenancy": { at: now, method: "documents" } } : { "checks.ownership": { at: now, method: "documents" } } });
     } else if (r.listingId) {
       // Ownership/authority documents → ownership check. An address request needs a site visit, which is
       // recorded separately as an inspection check; approving the paperwork alone never claims a visit.
@@ -126,13 +151,13 @@ export async function decideVerification(actor: Actor, id: string, input: z.infe
     await refreshListingVerification(r.listingId.toString());
   }
   await audit(actor, `admin.verification_${input.decision}`, "VerificationRequest", r._id.toString(), { type: r.type, listingLevel });
-  const label = { identity: "Identity", ownership: "Ownership documents", authority: "Proof of authority", address: "Address" }[r.type];
+  const label = { identity: "Identity", ownership: "Ownership documents", authority: "Proof of authority", address: "Address", tenancy: "Proof of tenancy" }[r.type];
   await notify({
     userId: r.userId.toString(),
     type: "verification_update",
     title: input.decision === "approved" ? `${label} verified` : input.decision === "rejected" ? `${label} not verified` : `More information needed: ${label}`,
     body: input.note ?? (input.decision === "approved" ? "Your verification was approved." : "Please check your verification page."),
-    link: "/landlord/verification",
+    link: r.type === "tenancy" ? `/tenant/exit-connect/${r.exitListingId}` : r.exitListingId ? `/landlord/exit-connect/${r.exitListingId}` : "/landlord/verification",
     dedupeKey: `verification:${r._id}:${input.decision}:${now.getTime()}`,
   });
   return { status: input.decision, listingLevel };
@@ -146,6 +171,7 @@ export async function verificationQueue(actor: Actor) {
     .limit(100)
     .populate<{ userId: { _id: mongoose.Types.ObjectId; name: string; email: string; role: string; identityVerifiedAt?: Date | null } }>("userId", "name email role identityVerifiedAt")
     .populate<{ listingId: { _id: mongoose.Types.ObjectId; title: string; address: { neighbourhood: string; city: string; line1?: string | null } } | null }>("listingId", "title address")
+    .populate<{ exitListingId: { _id: mongoose.Types.ObjectId; title: string; address: { neighbourhood: string; lga: string; line1?: string | null } } | null }>("exitListingId", "title address")
     .populate<{ documentAssetIds: { _id: mongoose.Types.ObjectId; displayName: string; mimeType: string }[] }>("documentAssetIds", "displayName mimeType")
     .lean();
 }
@@ -182,6 +208,8 @@ async function resolveReportSubject(actor: Actor, type: (typeof REPORT_TARGETS)[
       return (await Listing.findOne({ _id: id, status: { $in: ["published", "paused", "let", "pending_review"] } }).select("landlordId").lean())?.landlordId ?? null;
     case "room_share":
       return (await RoomShareListing.findById(id).select("ownerId").lean())?.ownerId ?? null;
+    case "exit_listing":
+      return (await ExitListing.findOne({ _id: id, status: { $ne: "draft" } }).select("ownerId").lean())?.ownerId ?? null;
     case "roommate_profile":
       return (await RoommateProfile.findById(id).select("userId").lean())?.userId ?? null;
     case "user":
@@ -209,10 +237,10 @@ export async function submitReport(actor: Actor, input: z.infer<typeof reportInp
   try {
     const r = await Report.create({ reporterId: actor.userId, targetType: input.targetType, targetId: input.targetId, subjectUserId: subject, reason: input.reason, details: input.details ?? null });
     // Several independent reports → flag for priority review (not an automatic penalty).
-    if (input.targetType === "listing" || input.targetType === "room_share") {
+    if (input.targetType === "listing" || input.targetType === "room_share" || input.targetType === "exit_listing") {
       const reporters = await Report.distinct("reporterId", { targetType: input.targetType, targetId: input.targetId, status: { $in: ["open", "investigating"] } });
       if (reporters.length >= AUTO_FLAG_REPORTS) {
-        const M = input.targetType === "listing" ? Listing : RoomShareListing;
+        const M = input.targetType === "listing" ? Listing : input.targetType === "room_share" ? RoomShareListing : ExitListing;
         await (M as typeof Listing).updateOne({ _id: input.targetId }, { $addToSet: { flags: "many_reports" } });
       }
     }

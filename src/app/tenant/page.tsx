@@ -38,11 +38,11 @@ export default async function TenantHome() {
       {!active ? <Alert tone="info" className="mb-6">This tenancy {t.status === "ended" ? "has ended" : "was ended early"}. Your records remain available.</Alert> : null}
 
       <Card className="overflow-hidden">
-        <div className="grid gap-6 bg-ink-900 p-6 text-white sm:grid-cols-2 sm:p-8">
+        <div className="grid gap-6 bg-lagoon-900 p-6 text-white sm:grid-cols-2 sm:p-8">
           <div>
-            <p className="text-sm text-ink-300">{b.outstandingKobo > 0 ? "Amount due now" : "Next payment"}</p>
-            <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">{formatKobo(b.outstandingKobo > 0 ? b.outstandingKobo : (b.nextDue?.amountDueKobo ?? 0))}</p>
-            <p className="mt-2 text-sm text-ink-300">
+            <p className="text-sm text-lagoon-200">{b.outstandingKobo > 0 ? "Amount due now" : "Next payment"}</p>
+            <p className="tabular display mt-1 text-5xl font-bold tracking-[-0.02em]">{formatKobo(b.outstandingKobo > 0 ? b.outstandingKobo : (b.nextDue?.amountDueKobo ?? 0))}</p>
+            <p className="mt-2 text-sm text-lagoon-200">
               {b.overdueKobo > 0
                 ? `${formatKobo(b.overdueKobo)} is past the grace period`
                 : b.nextDue
@@ -51,7 +51,7 @@ export default async function TenantHome() {
                     : `${b.nextDue.label} due ${formatDate(b.nextDue.dueDate, "long")}`
                   : "You're all paid up"}
             </p>
-            {b.creditKobo ? <p className="mt-1 text-sm text-ink-300">You have {formatKobo(b.creditKobo)} credit, applied automatically to upcoming charges.</p> : null}
+            {b.creditKobo ? <p className="mt-1 text-sm text-lagoon-200">You have {formatKobo(b.creditKobo)} credit, applied automatically to upcoming charges.</p> : null}
             {b.pendingVerificationKobo ? <p className="mt-1 text-sm text-amber-100">{formatKobo(b.pendingVerificationKobo)} reported and awaiting your landlord&apos;s confirmation.</p> : null}
           </div>
           {active ? (

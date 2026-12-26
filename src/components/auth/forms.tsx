@@ -45,7 +45,7 @@ export function LoginForm() {
         if (r) {
           const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
           // Only same-site relative paths are honoured (no open redirect); role layouts re-check access.
-          router.push(safeNext && (safeNext.startsWith(r.redirectTo) || safeNext.startsWith("/invite/")) ? safeNext : r.redirectTo);
+          router.push(safeNext && (safeNext.startsWith(r.redirectTo) || safeNext.startsWith("/invite/") || safeNext.startsWith("/exit-connect/") || safeNext.startsWith("/homes")) ? safeNext : r.redirectTo);
           router.refresh();
         }
       }}

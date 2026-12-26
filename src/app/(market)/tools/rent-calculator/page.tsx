@@ -11,8 +11,8 @@ export default function RentCalculatorPage() {
   return (
     <main id="main" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Move-in cost calculator</h1>
-        <p className="text-sm text-ink-600">Everything is calculated in your browser — nothing you type here is sent anywhere.</p>
+        <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Move-in cost calculator</h1>
+        <p className="mt-2 text-ink-600">Everything is calculated in your browser — nothing you type here is sent anywhere.</p>
       </div>
       <RentCalculator />
     </main>

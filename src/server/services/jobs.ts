@@ -164,6 +164,7 @@ const HANDLERS: Record<string, Handler> = {
   "marketplace.purge_verification_docs": async () => (await import("./trust")).purgeVerificationDocuments(),
   "marketplace.commute_cache": async () => (await import("./commute")).recomputeAllCaches(),
   "marketplace.listing_freshness": async () => (await import("./listings")).scanListingFreshness(),
+  "marketplace.exit_connect": async () => (await import("./exit-admin")).scanExitConnect(),
 };
 
 /** Claim and run due jobs. A job's lock expires, so a crashed run is retried by the next invocation. */
@@ -226,6 +227,7 @@ export async function runScheduledTasks(now = new Date()) {
     "marketplace.purge_verification_docs",
     "marketplace.commute_cache",
     "marketplace.listing_freshness",
+    "marketplace.exit_connect",
   ];
   for (const [i, type] of daily.entries()) {
     await enqueueJob(type, `${type}:${day}`, {}, new Date(now.getTime() + i));

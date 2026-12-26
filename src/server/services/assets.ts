@@ -1,10 +1,11 @@
 import "server-only";
 import mongoose from "mongoose";
 import { errors } from "@/lib/errors";
+import { EXIT_MAX_PHOTOS, EXIT_MIN_PHOTOS } from "@/lib/exit-connect";
 import { logger } from "@/lib/logger";
 import { detectFileType, MB, pdfLooksUnsafe, sanitizeDisplayName } from "@/lib/files";
 import { connectDb } from "@/server/db";
-import { Asset, Conversation, Listing, Property, RoomShareListing, Tenancy, type AssetKind, type IAsset } from "@/server/models";
+import { Asset, Conversation, ExitListing, Listing, Property, RoomShareListing, Tenancy, type AssetKind, type IAsset } from "@/server/models";
 import { storageProvider } from "@/server/providers/storage";
 import type { Actor } from "@/server/auth/actor";
 import { sha256Hex } from "@/server/auth/crypto";
@@ -18,7 +19,7 @@ interface KindRule {
   maxBytes: number;
   access: "public" | "private";
   uploaders: ("landlord" | "tenant")[];
-  scope: "tenancy" | "property" | "listing" | "room_share" | "conversation" | "self";
+  scope: "tenancy" | "property" | "listing" | "room_share" | "exit_listing" | "conversation" | "self";
   sharedWithTenant: boolean;
 }
 
@@ -39,6 +40,7 @@ export const KIND_RULES: Record<AssetKind, KindRule> = {
   listing_floor_plan: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["landlord"], scope: "listing", sharedWithTenant: true },
   listing_authority_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord"], scope: "listing", sharedWithTenant: false },
   room_share_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["tenant"], scope: "room_share", sharedWithTenant: true },
+  exit_listing_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "public", uploaders: ["tenant"], scope: "exit_listing", sharedWithTenant: true },
   chat_image: { mimes: IMAGES, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "conversation", sharedWithTenant: true },
   verification_document: { mimes: DOCS, maxBytes: 4 * MB, access: "private", uploaders: ["landlord", "tenant"], scope: "self", sharedWithTenant: false },
 };
@@ -52,6 +54,7 @@ export interface UploadInput {
   propertyId?: string | null;
   listingId?: string | null;
   roomShareId?: string | null;
+  exitListingId?: string | null;
   conversationId?: string | null;
   fileName: string;
   body: Buffer;
@@ -79,6 +82,7 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
   let propertyId: string | null = null;
   let listingId: string | null = null;
   let roomShareId: string | null = null;
+  let exitListingId: string | null = null;
   let conversationId: string | null = null;
   if (rule.scope === "listing") {
     if (!input.listingId) throw errors.validation("A listing is required for this upload");
@@ -91,6 +95,12 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
     const r = await RoomShareListing.findOne({ _id: assertId(input.roomShareId), ownerId: actor.userId, status: { $ne: "removed" } }).select("_id").lean();
     if (!r) throw errors.notFound("Room listing not found");
     roomShareId = r._id.toString();
+  } else if (rule.scope === "exit_listing") {
+    if (!input.exitListingId) throw errors.validation("A listing is required for this upload");
+    const l = await ExitListing.findOne({ _id: assertId(input.exitListingId), ownerId: actor.userId, status: { $nin: ["reserved", "occupied", "withdrawn"] } }).select("_id imageAssetIds").lean();
+    if (!l) throw errors.notFound("Listing not found");
+    if (l.imageAssetIds.length >= EXIT_MAX_PHOTOS) throw errors.conflict(`You can add up to ${EXIT_MAX_PHOTOS} photos`);
+    exitListingId = l._id.toString();
   } else if (rule.scope === "conversation") {
     if (!input.conversationId) throw errors.validation("A conversation is required for this upload");
     const c = await Conversation.findOne({ _id: assertId(input.conversationId), participantIds: new ObjectId(actor.userId) }).select("_id").lean();
@@ -139,6 +149,7 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
     propertyId,
     listingId,
     roomShareId,
+    exitListingId,
     conversationId,
     kind: input.kind,
     access: rule.access,
@@ -186,6 +197,11 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
     const dup = await Asset.findOne({ sha256: asset.sha256, kind: { $in: ["room_share_image", "listing_image"] }, ownerId: { $ne: new ObjectId(actor.userId) }, status: "active" }).select("_id").lean();
     if (dup) await RoomShareListing.updateOne({ _id: roomShareId }, { $addToSet: { flags: "duplicate_image" } });
   }
+  if (input.kind === "exit_listing_image" && exitListingId) {
+    await ExitListing.updateOne({ _id: exitListingId }, { $push: { imageAssetIds: { $each: [id], $slice: EXIT_MAX_PHOTOS } } });
+    const dup = await Asset.findOne({ sha256: asset.sha256, kind: { $in: ["exit_listing_image", "room_share_image", "listing_image"] }, ownerId: { $ne: new ObjectId(actor.userId) }, status: "active" }).select("_id").lean();
+    if (dup) await ExitListing.updateOne({ _id: exitListingId }, { $addToSet: { flags: "duplicate_image" } });
+  }
   if (input.kind === "property_image" && propertyId) {
     await Property.updateOne({ _id: propertyId, landlordId }, { $push: { imageAssetIds: { $each: [id], $slice: -12 } } });
   }
@@ -196,7 +212,7 @@ export async function uploadAsset(actor: Actor, input: UploadInput): Promise<IAs
 export async function canAccessAsset(actor: Actor, asset: IAsset): Promise<boolean> {
   if (asset.status !== "active") return false;
   // Public marketplace media: anyone (listing/room visibility is enforced where they're linked).
-  if (asset.kind === "listing_image" || asset.kind === "listing_floor_plan" || asset.kind === "room_share_image") return true;
+  if (asset.kind === "listing_image" || asset.kind === "listing_floor_plan" || asset.kind === "room_share_image" || asset.kind === "exit_listing_image") return true;
   const own = asset.ownerId.toString() === actor.userId;
   if (asset.kind === "verification_document" || asset.kind === "listing_authority_document") {
     return own || (actor.role === "admin" && (actor.permissions ?? []).includes("verification"));
@@ -269,6 +285,11 @@ export async function deleteAsset(actor: Actor, assetId: string) {
   }
   if (asset.kind === "room_share_image" && asset.roomShareId) {
     await RoomShareListing.updateOne({ _id: asset.roomShareId, ownerId: actor.userId }, { $pull: { imageAssetIds: asset._id } });
+  }
+  if (asset.kind === "exit_listing_image" && asset.exitListingId) {
+    const l = await ExitListing.findOne({ _id: asset.exitListingId, ownerId: actor.userId }).select("status imageAssetIds").lean();
+    if (l && l.status !== "draft" && l.imageAssetIds.length <= EXIT_MIN_PHOTOS) throw errors.conflict(`A live listing needs at least ${EXIT_MIN_PHOTOS} photos. Add another before removing this one.`);
+    await ExitListing.updateOne({ _id: asset.exitListingId, ownerId: actor.userId }, { $pull: { imageAssetIds: asset._id } });
   }
   await Asset.updateOne({ _id: asset._id }, { $set: { status: "deleted", deletedAt: new Date() } });
   if (asset.kind === "property_image" && asset.propertyId) {

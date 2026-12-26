@@ -174,7 +174,7 @@ test("seeker finds homes by true monthly cost, and income never leaks", async ({
 
 test("public marketplace pages render for visitors", async ({ page }) => {
   for (const [url, heading] of [
-    ["/", /Rent directly from the landlord/],
+    ["/", /Your next home is closer than you think/],
     ["/homes", /Homes to rent/],
     ["/student", /Student housing/],
     ["/roommates", /Find a roommate/],

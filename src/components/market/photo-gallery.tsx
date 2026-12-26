@@ -1,8 +1,13 @@
 "use client";
 
-import { Camera, ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as D from "@radix-ui/react-dialog";
+import { Camera, ChevronLeft, ChevronRight, Images, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 import { PHOTO_TAG_LABELS, type PhotoTag } from "@/lib/marketplace";
+import { DURATION } from "@/lib/motion";
 
 export interface GalleryImage {
   id: string;
@@ -12,109 +17,138 @@ export interface GalleryImage {
 }
 
 /**
- * Listing gallery: hero + grid, filter by what the photo shows, and a full-screen viewer with keyboard
- * (←/→/Esc) and swipe-free button navigation. No photos → an honest "awaiting photographs" panel.
+ * Listing gallery. Phones get a strip to swipe through; larger screens get a mosaic. Either opens a
+ * full-screen viewer (arrow keys, Esc, swipe). With no photos it says so plainly.
+ * `morphName` matches the photo on the card that led here, so it grows into place.
  */
-export function PhotoGallery({ images, title }: { images: GalleryImage[]; title: string }) {
+export function PhotoGallery({ images, title, morphName }: { images: GalleryImage[]; title: string; morphName?: string }) {
   const [filter, setFilter] = useState<string>("all");
   const [open, setOpen] = useState<number | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const shown = useMemo(() => (filter === "all" ? images : images.filter((i) => i.tag === filter)), [images, filter]);
+  const [slide, setSlide] = useState(0);
+  const touch = useRef<number | null>(null);
   const tags = useMemo(() => [...new Set(images.map((i) => i.tag))].filter((t) => t !== "other"), [images]);
-
+  const shown = useMemo(() => (filter === "all" ? images : images.filter((i) => i.tag === filter)), [images, filter]);
   const step = useCallback((d: number) => setOpen((i) => (i == null ? i : (i + d + shown.length) % shown.length)), [shown.length]);
+  const isOpen = open != null;
+
   useEffect(() => {
-    if (open == null) return;
-    closeRef.current?.focus();
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(null);
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, step]);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, step]);
 
   if (!images.length) {
     return (
-      <div className="grid aspect-[16/7] place-items-center rounded-3xl bg-gradient-to-br from-cream-100 to-cream-300 text-center">
-        <div className="space-y-1 px-6">
-          <Camera className="mx-auto size-8 text-ink-400" aria-hidden />
-          <p className="font-bold text-ink-800">Awaiting photographs</p>
-          <p className="text-sm text-ink-600">The landlord hasn&apos;t added genuine photos of this property yet. Ask to inspect before deciding.</p>
+      <div className="grid aspect-[16/9] place-items-center rounded-2xl bg-cream-200 px-6 text-center sm:aspect-[16/6]">
+        <div>
+          <Camera className="mx-auto size-8 text-ink-500" aria-hidden />
+          <p className="mt-2 font-bold text-ink-800">Awaiting photographs</p>
+          <p className="text-sm text-ink-600">No genuine photos of this property have been added yet. Ask to inspect before deciding.</p>
         </div>
       </div>
     );
   }
-  const [first, ...rest] = shown.length ? shown : images;
   const current = open != null ? shown[open] : null;
+  const mosaic = images.slice(0, 5);
+  const hero = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={images[0]!.url} alt={images[0]!.caption ?? title} fetchPriority="high" className="size-full object-cover text-transparent" />
+  );
+  const openAt = (i: number) => {
+    setFilter("all");
+    setOpen(i);
+  };
 
   return (
-    <div className="space-y-2">
-      {tags.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter photos">
-          {["all", ...tags].map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={filter === t}
-              onClick={() => setFilter(t)}
-              className="rounded-full border border-cream-300 bg-white px-3 py-1 text-xs font-semibold text-ink-700 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50 aria-pressed:text-emerald-800"
-            >
-              {t === "all" ? `All (${images.length})` : `${PHOTO_TAG_LABELS[t as PhotoTag] ?? t} (${images.filter((i) => i.tag === t).length})`}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <div className="grid gap-2 overflow-hidden rounded-3xl lg:grid-cols-[2fr_1fr]">
-        <button type="button" onClick={() => setOpen(0)} className="relative block aspect-[4/3] bg-cream-200 lg:aspect-auto lg:h-[460px]" aria-label={`Open photo 1 of ${shown.length} full screen`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={first!.url} alt={first!.caption ?? title} fetchPriority="high" className="size-full object-cover text-transparent" />
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-ink-900/75 px-2.5 py-1.5 text-xs font-semibold text-white"><Expand className="size-3.5" aria-hidden /> View {shown.length} photo{shown.length === 1 ? "" : "s"}</span>
-        </button>
-        <div className="hidden grid-rows-2 gap-2 lg:grid">
-          {rest.slice(0, 2).map((img, i) => (
-            <button key={img.id} type="button" onClick={() => setOpen(i + 1)} className="block h-[226px] bg-cream-200" aria-label={`Open photo ${i + 2} full screen`}>
+    <div>
+      {/* Phone: swipe */}
+      <div className="relative -mx-4 sm:hidden">
+        <div
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
+          onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          tabIndex={0}
+          role="group"
+          aria-label={`Photos of ${title}, scrolls sideways`}
+        >
+          {images.map((img, i) => (
+            <button key={img.id} type="button" onClick={() => openAt(i)} className="aspect-[4/3] w-full shrink-0 snap-center bg-cream-200 focus-visible:outline-offset-[-3px]" aria-label={`Open photo ${i + 1} of ${images.length} full screen`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.caption ?? title} loading="lazy" className="size-full object-cover text-transparent" />
+              <img src={img.url} alt={img.caption ?? (i === 0 ? title : "")} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="size-full object-cover text-transparent" />
             </button>
           ))}
         </div>
+        <span className="tabular pointer-events-none absolute bottom-3 right-3 rounded-lg bg-ink-900/80 px-2 py-1 text-xs font-semibold text-white">{slide + 1} of {images.length}</span>
       </div>
-      {shown.length > 1 ? (
-        <div className="flex snap-x gap-2 overflow-x-auto pb-1" aria-label="All photos">
-          {shown.map((img, i) => (
-            <button key={img.id} type="button" onClick={() => setOpen(i)} className="block h-20 w-28 shrink-0 snap-start overflow-hidden rounded-xl bg-cream-200" aria-label={`Open photo ${i + 1}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.caption ?? `Photo ${i + 1} of ${title}`} loading="lazy" className="size-full object-cover text-transparent" />
-            </button>
-          ))}
-        </div>
-      ) : null}
 
-      {current ? (
-        <div role="dialog" aria-modal="true" aria-label={`Photos of ${title}`} className="fixed inset-0 z-50 flex flex-col bg-ink-900/95 text-white">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-            <span className="tabular">{open! + 1} / {shown.length}{current.tag !== "other" ? ` · ${PHOTO_TAG_LABELS[current.tag as PhotoTag] ?? current.tag}` : ""}{current.caption ? ` · ${current.caption}` : ""}</span>
-            <button ref={closeRef} type="button" onClick={() => setOpen(null)} className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label="Close"><X className="size-5" /></button>
-          </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-4 sm:px-16">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={current.url} alt={current.caption ?? title} className="max-h-full max-w-full object-contain" />
-            {shown.length > 1 ? (
-              <>
-                <button type="button" onClick={() => step(-1)} className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Previous photo"><ChevronLeft className="size-6" /></button>
-                <button type="button" onClick={() => step(1)} className="absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Next photo"><ChevronRight className="size-6" /></button>
-              </>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {/* Larger screens: mosaic */}
+      <div className={cn("relative hidden h-[clamp(320px,46vw,540px)] gap-2 overflow-hidden rounded-2xl sm:grid", mosaic.length >= 5 ? "grid-cols-4 grid-rows-2" : mosaic.length >= 3 ? "grid-cols-3 grid-rows-2" : mosaic.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
+        {mosaic.slice(0, mosaic.length >= 5 ? 5 : mosaic.length >= 3 ? 3 : mosaic.length).map((img, i) => (
+          <button key={img.id} type="button" onClick={() => openAt(i)} className={cn("group overflow-hidden bg-cream-200 focus-visible:outline-offset-[-3px]", i === 0 && mosaic.length >= 3 && "col-span-2 row-span-2")} aria-label={`Open photo ${i + 1} of ${images.length} full screen`}>
+            {i === 0 && morphName ? (
+              <ViewTransition name={morphName} share="photo" default="none">{hero}</ViewTransition>
+            ) : i === 0 ? hero : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={img.url} alt={img.caption ?? ""} loading="lazy" className="size-full object-cover text-transparent" />
+            )}
+          </button>
+        ))}
+        <button type="button" onClick={() => openAt(0)} className="absolute bottom-4 right-4 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-ink-900 shadow-pop hover:bg-cream-100">
+          <Images className="size-4" aria-hidden /> See all {images.length} photo{images.length === 1 ? "" : "s"}
+        </button>
+      </div>
+
+      <D.Root open={isOpen} onOpenChange={(o) => !o && setOpen(null)}>
+        <D.Portal>
+          <D.Overlay className="fixed inset-0 z-50 animate-fade-in bg-lagoon-950" />
+          <D.Content className="fixed inset-0 z-50 flex animate-fade-in flex-col text-white focus:outline-none" aria-describedby={undefined}>
+            <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <D.Title className="font-sans text-sm font-semibold" aria-live="polite">
+                Photo {(open ?? 0) + 1} of {shown.length}
+                {current && current.tag !== "other" ? `, ${(PHOTO_TAG_LABELS[current.tag as PhotoTag] ?? current.tag).toLowerCase()}` : ""}
+                <span className="sr-only"> of {title}</span>
+              </D.Title>
+              <D.Close className="grid size-11 place-items-center rounded-xl hover:bg-white/10 focus-visible:outline-white" aria-label="Close photos"><X className="size-6" /></D.Close>
+            </div>
+            <div
+              className="relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-20"
+              onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
+              onTouchEnd={(e) => {
+                const dx = (e.changedTouches[0]?.clientX ?? 0) - (touch.current ?? 0);
+                if (touch.current != null && Math.abs(dx) > 48) step(dx < 0 ? 1 : -1);
+                touch.current = null;
+              }}
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {current ? (
+                  <m.img key={current.id} src={current.url} alt={current.caption ?? title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: DURATION.fast }} className="max-h-full max-w-full object-contain" />
+                ) : null}
+              </AnimatePresence>
+              {shown.length > 1 ? (
+                <>
+                  <button type="button" onClick={() => step(-1)} className="absolute left-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-xl bg-lagoon-950/70 hover:bg-white/15 focus-visible:outline-white" aria-label="Previous photo"><ChevronLeft className="size-6" /></button>
+                  <button type="button" onClick={() => step(1)} className="absolute right-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-xl bg-lagoon-950/70 hover:bg-white/15 focus-visible:outline-white" aria-label="Next photo"><ChevronRight className="size-6" /></button>
+                </>
+              ) : null}
+            </div>
+            <div className="space-y-3 px-4 py-4">
+              {current?.caption ? <p className="text-center text-sm">{current.caption}</p> : null}
+              {tags.length > 1 ? (
+                <div className="no-scrollbar flex gap-2 overflow-x-auto sm:justify-center" role="group" aria-label="Filter photos">
+                  {["all", ...tags].map((t) => (
+                    <button key={t} type="button" aria-pressed={filter === t} onClick={() => { setFilter(t); setOpen(0); }} className="shrink-0 rounded-xl border border-white/30 px-3 py-1.5 text-sm font-semibold aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-ink-900">
+                      {t === "all" ? `All (${images.length})` : `${PHOTO_TAG_LABELS[t as PhotoTag] ?? t} (${images.filter((i) => i.tag === t).length})`}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </D.Content>
+        </D.Portal>
+      </D.Root>
     </div>
   );
 }

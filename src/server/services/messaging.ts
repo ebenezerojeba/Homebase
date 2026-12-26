@@ -4,7 +4,7 @@ import { z } from "zod";
 import { errors, isDuplicateKeyError } from "@/lib/errors";
 import { objectId, shortText } from "@/lib/validation";
 import { connectDb } from "@/server/db";
-import { Block, Conversation, HousingGroup, Listing, Message, RoomShareListing, Tenancy, User, type IConversation } from "@/server/models";
+import { Block, Conversation, ExitListing, HousingGroup, Listing, Message, RoomShareListing, Tenancy, User, type IConversation } from "@/server/models";
 import type { Actor } from "@/server/auth/actor";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { assertId } from "./access";
@@ -41,14 +41,17 @@ export async function listConversations(actor: Actor) {
   const otherIds = convs.flatMap((c) => c.participantIds.filter((p) => !p.equals(me)));
   const listingIds = convs.map((c) => c.listingId).filter((x): x is mongoose.Types.ObjectId => Boolean(x));
   const roomIds = convs.map((c) => c.roomShareId).filter((x): x is mongoose.Types.ObjectId => Boolean(x));
-  const [others, listings, rooms] = await Promise.all([
+  const exitIds = convs.map((c) => c.exitListingId).filter((x): x is mongoose.Types.ObjectId => Boolean(x));
+  const [others, listings, rooms, exits] = await Promise.all([
     User.find({ _id: { $in: otherIds } }).select("name").lean(),
     Listing.find({ _id: { $in: listingIds } }).select("title").lean(),
     RoomShareListing.find({ _id: { $in: roomIds } }).select("title").lean(),
+    ExitListing.find({ _id: { $in: exitIds } }).select("title").lean(),
   ]);
   const nameOf = new Map(others.map((u) => [u._id.toString(), u.name]));
   const listingTitle = new Map(listings.map((l) => [l._id.toString(), l.title]));
   const roomTitle = new Map(rooms.map((r) => [r._id.toString(), r.title]));
+  const exitTitle = new Map(exits.map((r) => [r._id.toString(), r.title]));
   const unread = await Promise.all(
     convs.map((c) => {
       const lastRead = c.readState.find((r) => r.userId.equals(me))?.lastReadAt ?? new Date(0);
@@ -68,7 +71,9 @@ export async function listConversations(actor: Actor) {
             ? roomTitle.get(c.roomShareId?.toString() ?? "") ?? "Room share"
             : kind === "group"
               ? c.title ?? "Housing group"
-              : "Roommate match";
+              : kind === "exit_listing"
+                ? exitTitle.get(c.exitListingId?.toString() ?? "") ?? "Upcoming vacancy"
+                : "Roommate match";
     return {
       _id: c._id.toString(),
       kind,
@@ -175,6 +180,10 @@ async function assertConversationOpen(actor: Actor, c: Conv) {
   if (kind === "listing") {
     const l = await Listing.findById(c.listingId).select("status").lean();
     if (!l || l.status === "removed") throw errors.conflict("This listing is no longer available");
+  }
+  if (kind === "exit_listing") {
+    const l = await ExitListing.findById(c.exitListingId).select("status moderation").lean();
+    if (!l || (l.status === "withdrawn" && l.moderation?.at)) throw errors.conflict("Homebase removed this listing, so the conversation is closed");
   }
 }
 
@@ -292,6 +301,20 @@ export async function ensurePairConversation(kind: "roommate" | "room_share", a:
   if (found) return found._id.toString();
   try {
     return (await Conversation.create({ ...filter, participantIds: [new ObjectId(a), new ObjectId(b)], readState: [] }))._id.toString();
+  } catch (e) {
+    if (!isDuplicateKeyError(e)) throw e;
+    return (await Conversation.findOne(filter).select("_id").lean())!._id.toString();
+  }
+}
+
+/** One chat per pair of people per ExitConnect listing (seeker and outgoing tenant, or landlord and applicant). */
+export async function ensureExitConversation(exitListingId: string, initiatorId: string, otherId: string) {
+  await connectDb();
+  const filter = { kind: "exit_listing" as const, exitListingId: new ObjectId(exitListingId), pairKey: [initiatorId, otherId].sort().join(":") };
+  const found = await Conversation.findOne(filter).select("_id").lean();
+  if (found) return found._id.toString();
+  try {
+    return (await Conversation.create({ ...filter, initiatorId, participantIds: [new ObjectId(initiatorId), new ObjectId(otherId)], readState: [] }))._id.toString();
   } catch (e) {
     if (!isDuplicateKeyError(e)) throw e;
     return (await Conversation.findOne(filter).select("_id").lean())!._id.toString();

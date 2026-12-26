@@ -12,7 +12,8 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Inline style attributes (e.g. progress widths) need 'unsafe-inline'; scripts remain nonce-locked.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data: https://res.cloudinary.com",
+    // OpenStreetMap tiles are drawn as images by the server-rendered listings map.
+    "img-src 'self' blob: data: https://res.cloudinary.com https://tile.openstreetmap.org",
     "font-src 'self'",
     "connect-src 'self'",
     // Embedded walkthrough videos and the OpenStreetMap location map.

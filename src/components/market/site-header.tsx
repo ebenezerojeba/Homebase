@@ -1,13 +1,16 @@
 "use client";
 
 import { Menu, MessageSquare, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { buttonClass } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
+import { reveal } from "@/lib/motion";
 
 export interface HeaderUser {
   role: "landlord" | "tenant" | "admin";
@@ -17,35 +20,56 @@ export interface HeaderUser {
 /** Public marketplace header. Navigation adapts to who is signed in. */
 export function SiteHeader({ user }: { user: HeaderUser | null }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  // Tied to the page it was opened on, so following a link always closes it.
+  const open = openOn === pathname;
+  const close = () => setOpenOn(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const dashboard = user ? (user.role === "landlord" ? "/landlord" : user.role === "tenant" ? "/tenant" : "/admin") : null;
+  const list = { href: user?.role === "landlord" ? "/landlord/listings/new" : "/list", label: "List your property" };
   const links = [
-    { href: "/homes", label: "Find a Home" },
-    { href: "/student", label: "Student Housing" },
-    { href: "/roommates", label: "Find a Roommate" },
-    { href: "/rooms", label: "Share a Room" },
-    { href: user?.role === "landlord" ? "/landlord/listings/new" : "/list", label: "List Your Property" },
+    { href: "/homes", label: "Homes", hint: "Listed by landlords" },
+    { href: "/exit-connect", label: "Upcoming vacancies", hint: "Homes before they're empty" },
+    { href: "/student", label: "Student housing", hint: "Near Lagos campuses" },
+    { href: "/roommates", label: "Roommates", hint: "Match on budget and habits" },
+    { href: "/rooms", label: "Rooms", hint: "Share a flat" },
   ];
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpenOn(null);
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-cream-300 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-cream-300 bg-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 sm:px-6">
         <Link href="/" aria-label={`${APP_NAME} home`} className="shrink-0">
           <Logo size="md" />
         </Link>
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Marketplace">
+        <nav className="hidden flex-1 items-center gap-6 lg:flex" aria-label="Marketplace">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               aria-current={active(l.href) ? "page" : undefined}
-              className={cn("rounded-lg px-3 py-2 text-sm font-semibold transition-colors", active(l.href) ? "text-emerald-700" : "text-ink-700 hover:bg-cream-100 hover:text-ink-900")}
+              className={cn(
+                "relative py-5 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-left after:bg-ink-900 after:transition-transform after:duration-200",
+                active(l.href) ? "text-ink-900 after:scale-x-100" : "text-ink-600 after:scale-x-0 hover:text-ink-900 hover:after:scale-x-100",
+              )}
             >
               {l.label}
             </Link>
           ))}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
+          <Link href={list.href} className="px-2 py-2 text-sm font-semibold text-ink-700 underline decoration-ink-300 underline-offset-4 hover:text-ink-900 hover:decoration-ink-900">{list.label}</Link>
           {user ? (
             <>
               {user.role !== "admin" ? (
@@ -53,41 +77,48 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
                   <MessageSquare className="size-5" />
                 </Link>
               ) : null}
-              <Link href={dashboard!} className={buttonClass("primary", "sm")}>Dashboard</Link>
+              <Link href={dashboard!} className={buttonClass("primary", "md")}>Dashboard</Link>
             </>
           ) : (
             <>
               <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-ink-800 hover:bg-cream-100">Sign in</Link>
-              <Link href="/register" className={buttonClass("primary", "sm")}>Get started</Link>
+              <Link href="/register" className={buttonClass("primary", "md")}>Create account</Link>
             </>
           )}
         </div>
-        <button className="grid size-10 place-items-center rounded-xl text-ink-800 lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-market-nav" aria-label={open ? "Close menu" : "Open menu"}>
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+        <button ref={toggle} className="ml-auto grid size-11 place-items-center rounded-xl text-ink-800 lg:hidden" onClick={() => (open ? close() : setOpenOn(pathname))} aria-expanded={open} aria-controls="mobile-market-nav" aria-label={open ? "Close menu" : "Open menu"}>
+          {open ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
       </div>
-      {open ? (
-        <nav id="mobile-market-nav" className="animate-fade-in border-t border-cream-200 bg-white px-4 pb-4 pt-2 lg:hidden" aria-label="Marketplace">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-3 text-sm font-semibold text-ink-800 hover:bg-cream-100">
-              {l.label}
-            </Link>
-          ))}
-          <div className="mt-2 flex gap-2 border-t border-cream-200 pt-3">
-            {user ? (
-              <>
-                {user.role !== "admin" ? <Link href={`/${user.role}/messages`} onClick={() => setOpen(false)} className={buttonClass("outline", "md", "flex-1")}>Messages</Link> : null}
-                <Link href={dashboard!} onClick={() => setOpen(false)} className={buttonClass("primary", "md", "flex-1")}>Dashboard</Link>
-              </>
-            ) : (
-              <>
-                <Link href="/login" onClick={() => setOpen(false)} className={buttonClass("outline", "md", "flex-1")}>Sign in</Link>
-                <Link href="/register" onClick={() => setOpen(false)} className={buttonClass("primary", "md", "flex-1")}>Get started</Link>
-              </>
-            )}
-          </div>
-        </nav>
-      ) : null}
+      <AnimatePresence>
+        {open ? (
+          <m.nav key="menu" id="mobile-market-nav" {...reveal} className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-cream-300 bg-white px-4 pb-6 pt-2 shadow-pop lg:hidden" aria-label="Marketplace">
+            <ul className="divide-y divide-cream-200">
+              {[...links, { ...list, hint: "Free for landlords" }].map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} onClick={close} aria-current={active(l.href) ? "page" : undefined} className="flex items-baseline justify-between gap-4 py-3.5">
+                    <span className="display text-xl font-bold text-ink-900">{l.label}</span>
+                    <span className="text-right text-sm text-ink-500">{l.hint}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex gap-2">
+              {user ? (
+                <>
+                  {user.role !== "admin" ? <Link href={`/${user.role}/messages`} onClick={close} className={buttonClass("outline", "lg", "flex-1")}>Messages</Link> : null}
+                  <Link href={dashboard!} onClick={close} className={buttonClass("primary", "lg", "flex-1")}>Dashboard</Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" onClick={close} className={buttonClass("outline", "lg", "flex-1")}>Sign in</Link>
+                  <Link href="/register" onClick={close} className={buttonClass("primary", "lg", "flex-1")}>Create account</Link>
+                </>
+              )}
+            </div>
+          </m.nav>
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }

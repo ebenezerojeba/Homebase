@@ -42,7 +42,7 @@ export function Table({ children, className }: { children: ReactNode; className?
 }
 
 export function Th({ children, className }: { children?: ReactNode; className?: string }) {
-  return <th scope="col" className={cn("border-b border-cream-200 px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-ink-500", className)}>{children}</th>;
+  return <th scope="col" className={cn("border-b border-cream-200 px-5 py-2.5 text-xs font-semibold text-ink-500", className)}>{children}</th>;
 }
 
 export function Td({ children, className }: { children?: ReactNode; className?: string }) {

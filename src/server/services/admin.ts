@@ -3,7 +3,7 @@ import { z } from "zod";
 import { errors } from "@/lib/errors";
 import { requiredText, shortText } from "@/lib/validation";
 import { connectDb } from "@/server/db";
-import { AuditLog, DataRequest, Job, Notification, Payment, Receipt, Tenancy, User, WebhookEvent } from "@/server/models";
+import { AuditLog, DataRequest, ExitListing, Job, Notification, Payment, Receipt, Tenancy, User, WebhookEvent } from "@/server/models";
 import type { Actor } from "@/server/auth/actor";
 import { revokeAllSessions } from "@/server/auth/session";
 import { assertId } from "./access";
@@ -39,14 +39,15 @@ export async function exportMyData(actor: Actor) {
   await connectDb();
   const user = await User.findById(actor.userId).select("name email phone role emailVerifiedAt status createdAt emailOptOut privacyAcceptedAt").lean();
   const tenancyFilter = actor.role === "landlord" ? { landlordId: actor.userId } : { tenantId: actor.userId };
-  const [tenancies, payments, receipts, notifications] = await Promise.all([
+  const [tenancies, payments, receipts, notifications, exitListings] = await Promise.all([
     Tenancy.find(tenancyFilter).select("tenantName tenantEmail startDate endDate frequency rentSchedule status propertyId unitId").lean(),
     Payment.find(actor.role === "landlord" ? { landlordId: actor.userId } : { tenantId: actor.userId }).select("-statusHistory -providerData").lean(),
     Receipt.find(actor.role === "landlord" ? { landlordId: actor.userId } : { tenantId: actor.userId }).lean(),
     Notification.find({ userId: actor.userId }).select("type title createdAt readAt").sort({ createdAt: -1 }).limit(500).lean(),
+    ExitListing.find({ ownerId: actor.userId }).select("-fingerprint -flags -moderation").lean(),
   ]);
   await audit(actor, "privacy.data_exported", "User", actor.userId);
-  return { exportedAt: new Date().toISOString(), user, tenancies, payments, receipts, notifications };
+  return { exportedAt: new Date().toISOString(), user, tenancies, payments, receipts, notifications, exitListings };
 }
 
 export async function listDataRequests(actor: Actor, status?: string) {
@@ -110,7 +111,10 @@ export async function adminSetUserStatus(actor: Actor, userId: string, status: "
     { returnDocument: "after" },
   ).lean();
   if (!u) throw errors.notFound();
-  if (status === "deactivated") await revokeAllSessions(userId);
+  if (status === "deactivated") {
+    await revokeAllSessions(userId);
+    await (await import("./exit-admin")).hideExitListingsOf(userId);
+  }
   await audit(actor, `admin.user_${status}`, "User", userId, { reason });
 }
 

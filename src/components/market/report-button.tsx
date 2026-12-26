@@ -10,7 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 
-type Target = "listing" | "user" | "message" | "roommate_profile" | "room_share" | "viewing";
+type Target = "listing" | "user" | "message" | "roommate_profile" | "room_share" | "viewing" | "exit_listing";
 
 const REASONS_FOR: Record<Target, string[]> = {
   listing: ["scam", "misleading_price", "undisclosed_fees", "already_let", "duplicate", "impersonation", "unauthorised_subletting", "discrimination", "inappropriate", "other"],
@@ -19,6 +19,7 @@ const REASONS_FOR: Record<Target, string[]> = {
   user: ["scam", "impersonation", "harassment", "spam", "discrimination", "inappropriate", "other"],
   message: ["scam", "harassment", "spam", "discrimination", "inappropriate", "other"],
   viewing: ["inspection_dispute", "scam", "harassment", "other"],
+  exit_listing: ["scam", "impersonation", "misleading_price", "undisclosed_fees", "already_let", "unauthorised_subletting", "duplicate", "discrimination", "inappropriate", "other"],
 };
 
 export function ReportButton({ targetType, targetId, label = "Report", className, signedIn = true }: { targetType: Target; targetId: string; label?: string; className?: string; signedIn?: boolean }) {

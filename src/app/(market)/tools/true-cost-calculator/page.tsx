@@ -28,8 +28,8 @@ export default async function TrueCostCalculatorPage({ searchParams }: { searchP
   return (
     <main id="main" className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">True cost calculator</h1>
-        <p className="max-w-2xl text-sm text-ink-600">A cheaper flat far from work can cost more each month than a pricier one nearby. Add rent, utilities and your commute to see the real monthly figure.</p>
+        <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">True cost calculator</h1>
+        <p className="mt-2 max-w-2xl text-ink-600">A cheaper flat far from work can cost more each month than a pricier one nearby. Add rent, utilities and your commute to see the real monthly figure.</p>
       </div>
       {opts.zones.length ? (
         <TrueCostCalculator places={{ zones: opts.zones, workplaces: opts.workplaces }} defaults={defaults} />

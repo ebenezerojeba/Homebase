@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, X, XCircle } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
 type Toast = { id: number; tone: "success" | "error"; message: string };
@@ -28,12 +31,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end md:pr-6">
+        <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <div
+          <m.div
             key={t.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
             role={t.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm animate-slide-up items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm shadow-pop",
+              "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border bg-white px-4 py-3 text-sm shadow-pop",
               t.tone === "success" ? "border-emerald-700/20" : "border-rose-700/25",
             )}
           >
@@ -42,8 +50,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button onClick={() => dismiss(t.id)} className="text-ink-400 hover:text-ink-700" aria-label="Dismiss notification">
               <X className="size-4" />
             </button>
-          </div>
+          </m.div>
         ))}
+        </AnimatePresence>
       </div>
     </Ctx.Provider>
   );

@@ -1,9 +1,10 @@
-import { Bus, CalendarCheck, Heart, Search, Users } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { ListingGrid } from "@/components/market/listing-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, PageHeader, Stat } from "@/components/ui/card";
+import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
+import { FigureStrip } from "@/components/ui/figures";
 import type { Actor } from "@/server/auth/actor";
 import { connectDb } from "@/server/db";
 import { RoommateConnection, UserCommuteProfile, CommuteZone } from "@/server/models";
@@ -33,17 +34,19 @@ export async function SeekerHome({ actor }: { actor: Actor }) {
         description="Your home search in one place."
         actions={<ButtonLink href="/homes"><Search className="size-4" aria-hidden /> Find a home</ButtonLink>}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <Stat label="Saved homes" value={saved.length} icon={<Heart className="size-4" />} />
-        <Stat label="Upcoming inspections" value={upcoming.length} icon={<CalendarCheck className="size-4" />} />
-        <Stat label="Open applications" value={applications.filter((a) => ["submitted", "reviewing"].includes(a.status)).length} />
-        <Stat label="Roommate requests" value={requests} icon={<Users className="size-4" />} />
-      </div>
+      <FigureStrip
+        className="mb-8"
+        items={[
+          { label: "Saved homes", value: saved.length, href: "/tenant/saved" },
+          { label: "Upcoming inspections", value: upcoming.length, href: "/tenant/viewings" },
+          { label: "Open applications", value: applications.filter((a) => ["submitted", "reviewing"].includes(a.status)).length, href: "/tenant/viewings" },
+          { label: "Roommate requests", value: requests, href: "/tenant/roommates" },
+        ]}
+      />
 
       <Card className="mb-6">
         <CardBody className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Bus className="size-5" aria-hidden /></span>
+          <div>
             <div>
               <p className="font-semibold text-ink-900">{zone ? `True cost to ${profile?.workplaceLabel ?? zone.name}` : "See what homes really cost each month"}</p>
               <p className="text-sm text-ink-600">{zone ? "Your saved homes are ranked by rent + utilities + commute." : "Set your workplace to add commute costs to every home."}</p>

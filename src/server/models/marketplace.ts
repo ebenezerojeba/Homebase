@@ -444,13 +444,15 @@ export const ViewingBooking = defineModel<IViewingBooking>("ViewingBooking", vie
 
 /* ============================== Trust & safety ============================== */
 
-export const VERIFICATION_TYPES = ["identity", "ownership", "authority", "address"] as const;
+export const VERIFICATION_TYPES = ["identity", "ownership", "authority", "address", "tenancy"] as const;
 export type VerificationType = (typeof VERIFICATION_TYPES)[number];
 export interface IVerificationRequest {
   _id: ObjectId;
   userId: ObjectId;
   type: VerificationType;
   listingId?: ObjectId | null;
+  /** ExitConnect: proof of tenancy (from the tenant) or of ownership/authority (from the landlord). */
+  exitListingId?: ObjectId | null;
   status: "pending" | "approved" | "rejected" | "more_info";
   documentAssetIds: ObjectId[];
   note?: string | null;
@@ -468,6 +470,7 @@ const verificationSchema = new Schema<IVerificationRequest>(
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
     type: { type: String, enum: VERIFICATION_TYPES, required: true, immutable: true },
     listingId: { type: Schema.Types.ObjectId, ref: "Listing", default: null, immutable: true },
+    exitListingId: { type: Schema.Types.ObjectId, ref: "ExitListing", default: null, immutable: true },
     status: { type: String, enum: ["pending", "approved", "rejected", "more_info"], default: "pending" },
     documentAssetIds: [{ type: Schema.Types.ObjectId, ref: "Asset" }],
     note: { type: String, default: null, maxlength: 1000 },
@@ -485,7 +488,7 @@ verificationSchema.index({ listingId: 1 });
 verificationSchema.index({ purgeDocumentsAfter: 1 }, { partialFilterExpression: { documentsPurgedAt: null } });
 export const VerificationRequest = defineModel<IVerificationRequest>("VerificationRequest", verificationSchema);
 
-export const REPORT_TARGETS = ["listing", "user", "message", "roommate_profile", "room_share", "viewing"] as const;
+export const REPORT_TARGETS = ["listing", "user", "message", "roommate_profile", "room_share", "viewing", "exit_listing"] as const;
 export const REPORT_REASONS = [
   "scam", "impersonation", "duplicate", "misleading_price", "undisclosed_fees", "already_let", "unauthorised_subletting",
   "inappropriate", "harassment", "spam", "discrimination", "inspection_dispute", "other",

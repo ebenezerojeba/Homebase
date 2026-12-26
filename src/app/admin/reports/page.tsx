@@ -14,6 +14,7 @@ export const metadata = { title: "Reports" };
 const TARGET_LINK: Record<string, (id: string) => string | null> = {
   listing: (id) => `/homes/${id}`,
   room_share: (id) => `/rooms/${id}`,
+  exit_listing: (id) => `/exit-connect/${id}`,
   roommate_profile: () => null,
   user: () => null,
   message: () => null,

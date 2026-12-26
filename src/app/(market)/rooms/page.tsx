@@ -27,8 +27,8 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
     <main id="main" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Rooms to share</h1>
-          <p className="text-sm text-ink-600">Offered by renters who&apos;ve confirmed their landlord or tenancy agreement allows sharing.</p>
+          <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Rooms to share</h1>
+          <p className="mt-2 text-ink-600">Offered by renters who&apos;ve confirmed their landlord or tenancy agreement allows sharing.</p>
         </div>
         {actor?.role === "tenant" ? <Link href="/rooms/new" className={buttonClass("accent", "md")}>Offer a room</Link> : !actor ? <Link href="/login?next=/rooms/new" className={buttonClass("outline", "md")}>Offer a room</Link> : null}
       </div>

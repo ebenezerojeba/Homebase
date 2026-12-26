@@ -9,7 +9,7 @@ import { forbiddenUnless } from "../permission";
 
 export const metadata = { title: "Verification queue" };
 
-const TYPE_LABELS: Record<string, string> = { identity: "Identity", ownership: "Property ownership", authority: "Authority to let", address: "Address check" };
+const TYPE_LABELS: Record<string, string> = { identity: "Identity", ownership: "Property ownership", authority: "Authority to let", address: "Address check", tenancy: "Proof of tenancy" };
 
 export default async function VerificationQueuePage() {
   const actor = await requirePageActor("admin");
@@ -27,6 +27,7 @@ export default async function VerificationQueuePage() {
                   <p className="font-bold text-ink-900">{TYPE_LABELS[r.type]} <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
                   <p className="text-ink-600">{r.userId?.name} · {r.userId?.email} · {r.userId?.role} {r.userId?.identityVerifiedAt ? <Badge tone="green">ID verified</Badge> : null}</p>
                   {r.listingId ? <p className="text-ink-600">Listing: <Link href={`/homes/${r.listingId._id}`} target="_blank" className="font-semibold text-emerald-700 hover:underline">{r.listingId.title}</Link> — {r.listingId.address.line1 ? `${r.listingId.address.line1}, ` : ""}{r.listingId.address.neighbourhood}, {r.listingId.address.city}</p> : null}
+                  {r.exitListingId ? <p className="text-ink-600">ExitConnect listing: <Link href={`/exit-connect/${r.exitListingId._id}`} target="_blank" className="font-semibold text-emerald-700 hover:underline">{r.exitListingId.title}</Link> — {r.exitListingId.address.line1 ? `${r.exitListingId.address.line1}, ` : ""}{r.exitListingId.address.neighbourhood}, {r.exitListingId.address.lga}</p> : null}
                   <p className="text-ink-500">Submitted {new Date(r.createdAt).toLocaleString("en-NG")}</p>
                   {r.note ? <p className="mt-1 text-ink-800">“{r.note}”</p> : null}
                   <ul className="mt-2 flex flex-wrap gap-2">
@@ -38,7 +39,7 @@ export default async function VerificationQueuePage() {
                   </ul>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {r.type === "identity" ? (
+                  {r.type === "identity" || r.exitListingId ? (
                     <AdminAction url={`/api/admin/verification/${r._id}`} body={{ decision: "approved" }} label="Approve" variant="primary" />
                   ) : (
                     <AdminAction

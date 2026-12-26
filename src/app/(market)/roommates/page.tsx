@@ -1,6 +1,6 @@
-import { ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoomPlan } from "@/components/home/room-plan";
 import { ConnectButton, LIFESTYLE_LABELS, LikeButton, ScoreRing } from "@/components/market/roommate-ui";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/misc";
@@ -25,33 +25,32 @@ export default async function RoommatesPage({ searchParams }: { searchParams: Pr
 
   if (!actor || actor.role !== "tenant") {
     return (
-      <main id="main" className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
-        <div className="space-y-3 text-center">
-          <Users className="mx-auto size-10 text-emerald-700" aria-hidden />
-          <h1 className="text-4xl font-extrabold tracking-tight text-ink-900">Find a roommate</h1>
-          <p className="mx-auto max-w-2xl text-ink-600">Create a private profile, see a compatibility score for each person, and chat only once you&apos;ve both agreed to connect.</p>
+      <main id="main" className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div>
+          <h1 className="text-5xl font-bold leading-none tracking-[-0.03em] text-ink-900 sm:text-6xl">Find a roommate</h1>
+          <p className="mt-5 max-w-prose text-lg text-ink-700">Create a private profile, see a compatibility score for each person, and chat only once you&apos;ve both agreed to connect.</p>
           {!actor ? (
-            <div className="flex justify-center gap-3">
-              <Link href="/register?role=tenant&next=/roommates/profile" className={buttonClass("accent", "lg")}>Get started</Link>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/register?role=tenant&next=/roommates/profile" className={buttonClass("primary", "lg")}>Get started</Link>
               <Link href="/login?next=/roommates" className={buttonClass("outline", "lg")}>Sign in</Link>
             </div>
           ) : (
-            <p className="text-sm text-ink-600">Roommate matching is for renter accounts.</p>
+            <p className="mt-7 border-l-4 border-ink-900 pl-4 text-ink-700">Roommate matching is for renter accounts.</p>
           )}
+          <dl className="mt-10 divide-y divide-cream-300 border-y border-cream-300">
+            {[
+              ["Matched on what matters", "Budget, area, move-in date and lifestyle habits like cleanliness, smoking, guests and sleep."],
+              ["Never on who you are", "We don't ask about or match on ethnicity, religion, tribe or similar characteristics."],
+              ["You control visibility", "Hide your profile at any time, choose what others see, and block or report anyone."],
+            ].map(([t, b]) => (
+              <div key={t} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[13rem_1fr]">
+                <dt className="font-bold text-ink-900">{t}</dt>
+                <dd className="text-ink-600">{b}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <ul className="grid gap-4 sm:grid-cols-3">
-          {[
-            ["Matched on what matters", "Budget, area, move-in date and lifestyle habits like cleanliness, smoking, guests and sleep."],
-            ["Never on who you are", "We don't ask about or match on ethnicity, religion, tribe or similar characteristics."],
-            ["You control visibility", "Hide your profile at any time, choose what others see, and block or report anyone."],
-          ].map(([t, b]) => (
-            <li key={t} className="rounded-2xl border border-cream-300 bg-white p-5">
-              <ShieldCheck className="size-5 text-emerald-700" aria-hidden />
-              <p className="mt-2 font-bold text-ink-900">{t}</p>
-              <p className="mt-1 text-sm text-ink-600">{b}</p>
-            </li>
-          ))}
-        </ul>
+        <RoomPlan className="order-first w-full max-w-sm lg:order-none lg:max-w-none" />
       </main>
     );
   }
@@ -68,9 +67,8 @@ export default async function RoommatesPage({ searchParams }: { searchParams: Pr
 
   if (result.needsProfile) {
     return (
-      <main id="main" className="mx-auto max-w-2xl space-y-4 px-4 py-12 text-center sm:px-6">
-        <Users className="mx-auto size-10 text-emerald-700" aria-hidden />
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Create your roommate profile</h1>
+      <main id="main" className="mx-auto max-w-2xl space-y-5 px-4 py-14 sm:px-6">
+        <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Create your roommate profile</h1>
         <p className="text-ink-600">Tell us your budget, preferred areas, move-in date and a few lifestyle habits. You choose what others can see.</p>
         <Link href="/roommates/profile" className={buttonClass("accent", "lg")}>Create profile</Link>
       </main>
@@ -81,8 +79,8 @@ export default async function RoommatesPage({ searchParams }: { searchParams: Pr
     <main id="main" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Find a roommate</h1>
-          <p className="text-sm text-ink-600">Ranked by compatibility with your profile.</p>
+          <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Find a roommate</h1>
+          <p className="mt-2 text-ink-600">Ranked by compatibility with your profile.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/tenant/roommates" className={buttonClass("outline", "md")}>My requests & groups</Link>
@@ -156,7 +154,7 @@ export default async function RoommatesPage({ searchParams }: { searchParams: Pr
       ) : (
         <div className="rounded-2xl border border-dashed border-cream-300 bg-white p-10 text-center">
           <p className="font-bold text-ink-900">No matches yet</p>
-          <p className="mt-1 text-sm text-ink-600">Try removing a filter, or check back soon — new people join every day.</p>
+          <p className="mt-1 text-sm text-ink-600">Try removing a filter, or check back later.</p>
         </div>
       )}
       <Pagination page={q.page} pageSize={24} total={result.total} hrefFor={(p) => `/roommates${toQueryString(sp, { page: p === 1 ? null : String(p) })}`} />

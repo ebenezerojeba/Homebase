@@ -27,6 +27,10 @@ export const NOTIFICATION_TYPES = [
   "room_share_update",
   "saved_search_match",
   "listing_availability",
+  "exit_approval",
+  "exit_listing_update",
+  "exit_enquiry",
+  "exit_inspection",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

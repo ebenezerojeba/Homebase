@@ -23,8 +23,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   return (
     <main id="main" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Compare homes</h1>
-        <p className="text-sm text-ink-600">Put up to four homes side by side: rent, move-in cost, running costs and facilities.</p>
+        <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Compare homes</h1>
+        <p className="mt-2 text-ink-600">Put up to four homes side by side: rent, move-in cost, running costs and facilities.</p>
       </div>
 
       {saved.length ? (

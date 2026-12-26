@@ -18,6 +18,7 @@
 | Verification documents | private assets visible only to the owner and admins with the `verification` permission; deleted automatically after the retention window; decisions audit-logged; badges set only by an admin decision |
 | Admin RBAC | per-section permissions (`moderation`, `verification`, `commute_data`, …) enforced in services and pages; granted only by script, audit-logged |
 | Privacy by design | income stored `select: false`, never in URLs, logs, audit records or other users' responses; exact address only after a confirmed inspection; first names only on public pages; no phone numbers or emails shown; roommate matching ignores protected characteristics; blocks hide profiles and stop messages both ways |
+| ExitConnect | only the landlord can approve, reserve or let a home; approval tokens are single-use, hashed, expire in 14 days and are never shown to the tenant; approving with the tenant's own email or phone number is refused; changed terms cancel the approval; "Landlord approved" is claimed only for a known or ID-checked landlord; street address only for the parties and confirmed visitors; no payments; every decision audit-logged |
 | Secrets | server-only env module (`server-only` import); `.env*` git-ignored; startup validation |
 | Errors | generic messages to clients; stack traces only in server logs (redacted) |
 
