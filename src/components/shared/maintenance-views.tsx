@@ -5,7 +5,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, DescriptionList, PageHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { Money, Pagination, Tabs } from "@/components/ui/misc";
+import { BackLink, Money, Pagination, Tabs } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime, toISODate } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
@@ -40,7 +40,7 @@ export async function MaintenanceListPage({ actor, sp }: { actor: Actor; sp: Rec
                 <Link href={`${base}/${r._id}`} className="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-cream-50">
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink-900">{r.title}</p>
-                    <p className="text-xs text-ink-500">{r.propertyId?.name} · {r.unitId?.unitNumber} · {label(r.category)} · updated {formatDateTime(r.lastActivityAt)}</p>
+                    <p className="text-xs text-ink-500">{r.propertyId?.name}, {r.unitId?.unitNumber}, {label(r.category)}, updated {formatDateTime(r.lastActivityAt)}</p>
                   </div>
                   <Badge tone={PRIORITY_TONE[r.priority]}>{label(r.priority)}</Badge>
                   <StatusBadge status={r.status} />
@@ -68,9 +68,9 @@ export async function MaintenanceDetailPage({ actor, id }: { actor: Actor; id: s
   return (
     <>
       <PageHeader
-        back={<Link href={`/${role}/maintenance`} className="text-sm text-emerald-700 hover:underline">← Maintenance</Link>}
+        back={<BackLink href={`/${role}/maintenance`}>Maintenance</BackLink>}
         title={r.title}
-        description={`${label(r.category)} · reported ${formatDateTime(r.createdAt)}${role === "landlord" ? ` by ${d.tenancy.tenantName}` : ""}`}
+        description={`${label(r.category)}, reported ${formatDateTime(r.createdAt)}${role === "landlord" ? ` by ${d.tenancy.tenantName}` : ""}`}
         actions={<><Badge tone={PRIORITY_TONE[r.priority]}>{label(r.priority)} priority</Badge><StatusBadge status={r.status} /></>}
       />
       <div className="grid gap-6 lg:grid-cols-3">
@@ -98,11 +98,11 @@ export async function MaintenanceDetailPage({ actor, id }: { actor: Actor; id: s
                 {d.history.map((h) => (
                   <li key={h._id.toString()} className={cn("rounded-xl p-3 text-sm", h.visibility === "internal" ? "bg-amber-50 ring-1 ring-amber-700/15" : "bg-cream-50")}>
                     <p className="text-xs text-ink-500">
-                      {h.authorId?.name ?? "System"} · {formatDateTime(h.createdAt)}
+                      {h.authorId?.name ?? "System"}, {formatDateTime(h.createdAt)}
                       {h.visibility === "internal" ? <span className="ml-2 font-semibold text-amber-700">Internal note</span> : null}
                     </p>
                     {h.kind === "status_change" && h.toStatus ? (
-                      <p className="mt-1 font-medium text-ink-900">{h.fromStatus ? `${label(h.fromStatus)} → ` : ""}{label(h.toStatus)}</p>
+                      <p className="mt-1 font-medium text-ink-900">{h.fromStatus ? `${label(h.fromStatus)} to ` : ""}{label(h.toStatus)}</p>
                     ) : null}
                     {h.body ? <p className="mt-1 whitespace-pre-wrap text-ink-800">{h.body}</p> : null}
                     {h.assetIds.length ? (

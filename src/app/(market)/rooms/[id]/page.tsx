@@ -9,6 +9,7 @@ import { AppError } from "@/lib/errors";
 import { formatKobo } from "@/lib/money";
 import { getActor } from "@/server/auth/current";
 import { getRoomShare } from "@/server/services/roommates";
+import { BackLink } from "@/components/ui/misc";
 
 const ROOM_TYPE_LABELS: Record<string, string> = { private_room: "Private room", ensuite_room: "Ensuite room", shared_room: "Shared room" };
 
@@ -27,7 +28,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   const { room: r, owner, institution, isOwner, myApplication } = data;
   return (
     <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <Link href="/rooms" className="text-sm font-semibold text-ink-500 hover:text-ink-900">← Rooms to share</Link>
+      <BackLink href="/rooms">Rooms to share</BackLink>
       {r.images.length ? (
         <div className="mt-4 flex snap-x gap-2 overflow-x-auto rounded-3xl">
           {r.images.map((img, i) => (
@@ -42,8 +43,8 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
         <div className="space-y-6">
           <div>
             <p className="text-sm font-semibold text-emerald-700">{ROOM_TYPE_LABELS[r.roomType]}</p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">{r.title}</h1>
-            <p className="text-ink-600">{r.address.neighbourhood}, {r.address.lga}, {r.address.city}, {r.address.state}{institution ? ` · near ${institution}` : ""}</p>
+            <h1 className="text-4xl font-bold leading-[1.02] tracking-[-0.02em] text-ink-900 sm:text-5xl">{r.title}</h1>
+            <p className="text-ink-600">{r.address.neighbourhood}, {r.address.lga}, {r.address.city}, {r.address.state}{institution ? `, near ${institution}` : ""}</p>
           </div>
           <p className="whitespace-pre-line leading-relaxed text-ink-700">{r.description}</p>
           {r.sharedFacilities.length ? <Block title="Shared facilities" items={r.sharedFacilities} /> : null}
@@ -72,7 +73,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
               <span className="grid size-10 place-items-center rounded-full bg-ink-900 text-white"><UserRound className="size-5" aria-hidden /></span>
               <div>
                 <p className="font-bold text-ink-900">{owner.displayName}</p>
-                <p className="text-xs text-ink-500">On {APP_NAME} since {new Date(owner.memberSince).getFullYear()}{owner.identityVerified ? " · identity verified" : ""}</p>
+                <p className="text-xs text-ink-500">On {APP_NAME} since {new Date(owner.memberSince).getFullYear()}{owner.identityVerified ? ", identity verified" : ""}</p>
               </div>
             </div>
           ) : null}

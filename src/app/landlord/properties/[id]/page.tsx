@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
-import { Table, Td, Th } from "@/components/ui/misc";
+import { BackLink, Table, Td, Th } from "@/components/ui/misc";
 import { ArchiveButton, EditPropertyButton, PropertyImages, UnitDialog } from "@/components/landlord/property-forms";
 import { formatDate } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
@@ -25,9 +25,9 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
   return (
     <>
       <PageHeader
-        back={<Link href="/landlord/properties" className="text-sm text-emerald-700 hover:underline">← Properties</Link>}
+        back={<BackLink href="/landlord/properties">Properties</BackLink>}
         title={<span className="flex items-center gap-3">{p.name} {p.status === "archived" ? <StatusBadge status="archived" /> : null}</span>}
-        description={`${p.address.line1}${p.address.line2 ? `, ${p.address.line2}` : ""}, ${p.address.city}, ${p.address.lga} LGA, ${p.address.state} · ${label(p.propertyType)}`}
+        description={`${p.address.line1}${p.address.line2 ? `, ${p.address.line2}` : ""}, ${p.address.city}, ${p.address.lga} LGA, ${p.address.state}, ${label(p.propertyType)}`}
         actions={
           <>
             <EditPropertyButton propertyId={id} initial={{ name: p.name, propertyType: p.propertyType, address: p.address, description: p.description }} />
@@ -57,7 +57,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
                   return (
                     <tr key={u._id.toString()}>
                       <Td className="font-medium">{u.unitNumber}</Td>
-                      <Td>{label(u.unitType)}{u.bedrooms ? ` · ${u.bedrooms} bed` : ""}</Td>
+                      <Td>{label(u.unitType)}{u.bedrooms ? `, ${u.bedrooms} bed` : ""}</Td>
                       <Td>{u.status === "archived" ? <StatusBadge status="archived" /> : <StatusBadge status={u.occupancy} />}</Td>
                       <Td>{t ? <Link href={`/landlord/tenancies/${t._id}`} className="text-emerald-700 hover:underline">{t.tenantName}</Link> : <span className="text-ink-400">—</span>}</Td>
                       <Td>{t?.nextDueDate ? formatDate(t.nextDueDate) : "—"}</Td>

@@ -4,8 +4,9 @@ import type { SVGProps } from "react";
  * A drawn Lagos walk-up: louvre windows, breeze-block stair screen, balconies and a roof tank.
  * It is an illustration and is never used in place of a photo of a real home.
  *
- * Class hooks for the scroll scene (see hero-scene.tsx): .lb-night, .lb-lamp, .lb-far.
- * The yellow window marks a home about to be free.
+ * Class hooks for the scene (see hero-scene.tsx and globals.css): .lb-night, .lb-lamp, .lb-far, .lb-palm,
+ * .lb-win (tap to switch a light on), .lb-warm (homes matching the search), .lb-leaf (front door), .lb-van.
+ * Yellow marks a home about to be free.
  */
 const FLOORS = [0, 1, 2, 3];
 const BAYS = [0, 1, 2];
@@ -20,15 +21,18 @@ const SHADE = "#c8dad4";
 const SLAB = "#0c443c";
 const GLASS = "#1d3a4a";
 
-function Louvre({ x, y, w, h, vacant, lampDelay }: { x: number; y: number; w: number; h: number; vacant?: boolean; lampDelay: number }) {
+function Louvre({ x, y, w, h, bay, lampDelay }: { x: number; y: number; w: number; h: number; bay?: number; lampDelay: number }) {
   const slats = Math.floor(h / 9);
+  const vacant = bay === VACANT.bay;
   return (
-    <g>
+    <g className="lb-win">
       <rect x={x - 4} y={y - 4} width={w + 8} height={h + 8} fill={SLAB} />
-      <rect x={x} y={y} width={w} height={h} fill={vacant ? "#f4bc2c" : GLASS} />
+      <rect x={x} y={y} width={w} height={h} fill={GLASS} />
+      {bay === undefined ? null : <rect className="lb-warm" data-bay={bay} x={x} y={y} width={w} height={h} fill="#f4bc2c" />}
+      <rect className="lb-tap" x={x} y={y} width={w} height={h} fill="#fdeec3" />
       {vacant ? null : <rect className="lb-lamp" data-order={lampDelay} x={x} y={y} width={w} height={h} fill="#e9f3ef" opacity={lampDelay % 4 === 0 ? 0.9 : 0} />}
       {Array.from({ length: slats }, (_, i) => (
-        <line key={i} x1={x} x2={x + w} y1={y + 6 + i * 9} y2={y + 6 + i * 9} stroke={vacant ? "#6b4a00" : "#08332d"} strokeOpacity={vacant ? 0.4 : 0.45} strokeWidth={1.6} />
+        <line key={i} className={vacant ? "lb-slat" : undefined} x1={x} x2={x + w} y1={y + 6 + i * 9} y2={y + 6 + i * 9} stroke={vacant ? "#6b4a00" : "#08332d"} strokeOpacity={vacant ? 0.4 : 0.45} strokeWidth={1.6} />
       ))}
       <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke={SLAB} strokeWidth={3} />
     </g>
@@ -89,12 +93,14 @@ export function LagosBlock(props: SVGProps<SVGSVGElement>) {
             <path d={`M${X0} ${y}h${BAY_W * 3}v22l-${BAY_W * 3} 16z`} fill={SHADE} />
             {BAYS.map((b) => {
               const x = X0 + b * BAY_W;
-              const vacant = f === VACANT.floor && b === VACANT.bay;
+              const free = f === VACANT.floor;
               return (
                 <g key={b}>
-                  <Louvre x={x + 20} y={y + 38} w={52} h={56} vacant={vacant} lampDelay={(f * 5 + b * 3) % 11} />
+                  <Louvre x={x + 20} y={y + 38} w={52} h={56} bay={free ? b : undefined} lampDelay={(f * 5 + b * 3) % 11} />
                   {/* Balcony door and rail */}
-                  <rect x={x + 88} y={y + 36} width={36} height={FLOOR_H - 44} fill={vacant ? "#f4bc2c" : "#285a55"} />
+                  <rect x={x + 88} y={y + 36} width={36} height={FLOOR_H - 44} fill="#285a55" />
+                  {free ? <rect className="lb-warm" data-bay={b} x={x + 88} y={y + 36} width={36} height={FLOOR_H - 44} fill="#f4bc2c" /> : null}
+                  {free && b === VACANT.bay ? <g className="lb-leaf"><rect x={x + 88} y={y + 36} width={36} height={FLOOR_H - 44} fill="#155a50" /><circle cx={x + 117} cy={y + 80} r="2.6" fill="#f4bc2c" /></g> : null}
                   <rect x={x + 80} y={y + 84} width={56} height={32} fill="none" stroke={SLAB} strokeWidth="4" />
                   <path d={`M${x + 90} ${y + 84}v32M${x + 100} ${y + 84}v32M${x + 110} ${y + 84}v32M${x + 120} ${y + 84}v32`} stroke={SLAB} strokeWidth="2.5" />
                 </g>
@@ -114,9 +120,18 @@ export function LagosBlock(props: SVGProps<SVGSVGElement>) {
       <path d="M492 668v92" stroke="#c4ddd7" strokeWidth="3" />
 
       {/* A palm over the wall */}
-      <g>
+      <g className="lb-palm">
         <path d="M676 690q-8-120 8-214" stroke="#0c443c" strokeWidth="11" fill="none" strokeLinecap="round" />
         <path d="M684 476q-54-44-106-8 54-8 106 8zM684 476q-20-66-82-70 54 24 82 70zM684 476q8-70 66-84-40 34-66 84zM684 476q50-40 76-14-40-4-76 14zM684 476q-46 0-70 46 34-32 70-46zM684 476q40 6 62 54-26-34-62-54z" fill="#0d7a66" />
+      </g>
+      {/* The removal van, for homes that are about to be free */}
+      <g className="lb-van">
+        <path d="M236 742v-62q0-6 6-6h96v68z" fill="#f4bc2c" />
+        <path d="M338 742v-50h30q6 0 9 6l13 22v22z" fill="#0b1f3a" />
+        <path d="M348 702h18l10 18h-28z" fill="#c4ddd7" />
+        <path d="M258 700h58M258 712h40" stroke="#6b4a00" strokeWidth="4" />
+        <circle cx="264" cy="742" r="13" fill="#04231f" /><circle cx="264" cy="742" r="5" fill="#c4ddd7" />
+        <circle cx="360" cy="742" r="13" fill="#04231f" /><circle cx="360" cy="742" r="5" fill="#c4ddd7" />
       </g>
       {/* Evening: the whole street darkens as the page scrolls */}
       <rect className="lb-night" x="0" y="0" width="760" height="760" fill="#04231f" opacity="0" style={{ mixBlendMode: "multiply" }} />

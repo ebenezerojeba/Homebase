@@ -47,7 +47,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                     {p.status === "archived" ? <StatusBadge status="archived" /> : null}
                   </div>
                   <p className="mt-1 flex items-center gap-1 text-sm text-ink-500"><MapPin className="size-3.5" aria-hidden />{p.address.city}, {p.address.state}</p>
-                  <p className="mt-3 text-sm text-ink-700">{label(p.propertyType)} · {p.occupiedCount}/{p.unitCount} units occupied</p>
+                  <p className="mt-3 text-sm text-ink-700">{label(p.propertyType)}, {p.occupiedCount}/{p.unitCount} units occupied</p>
                 </div>
               </Card>
             </Link>

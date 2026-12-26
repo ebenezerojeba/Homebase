@@ -67,7 +67,7 @@ export default async function TenantRooms({ searchParams }: { searchParams: Prom
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-bold text-ink-900"><Link href={`/rooms/${r._id}`} className="hover:underline">{r.title}</Link> <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
-                    <p className="tabular text-sm text-ink-600">{formatKobo(r.contributionKobo).replace(/\.00$/, "")}/{r.contributionPeriod === "monthly" ? "mo" : "yr"} · {r.address.neighbourhood} · {r.stats.views} views</p>
+                    <p className="tabular text-sm text-ink-600">{formatKobo(r.contributionKobo).replace(/\.00$/, "")}/{r.contributionPeriod === "monthly" ? "mo" : "yr"}, {r.address.neighbourhood}, {r.stats.views} views</p>
                     {r.flags.length ? <p className="text-xs font-semibold text-amber-700">Under review by our safety team</p> : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +101,7 @@ export default async function TenantRooms({ searchParams }: { searchParams: Prom
               {incoming.map((a) => (
                 <li key={a._id.toString()} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div>
-                    <p className="font-semibold text-ink-900">{a.applicantId?.name?.split(" ")[0] ?? "Someone"} · <span className="font-normal text-ink-600">{a.roomShareId?.title}</span> <StatusBadge status={a.status} className="ml-1 align-middle" /></p>
+                    <p className="font-semibold text-ink-900">{a.applicantId?.name?.split(" ")[0] ?? "Someone"}, <span className="font-normal text-ink-600">{a.roomShareId?.title}</span> <StatusBadge status={a.status} className="ml-1 align-middle" /></p>
                     <p className="mt-1 text-sm text-ink-700">{a.message}</p>
                   </div>
                   {a.status === "submitted" ? <RoomApplicationActions id={a._id.toString()} owner /> : null}

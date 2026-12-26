@@ -34,7 +34,7 @@ export function DocumentList({ docs, extra }: { docs: DocRow[]; extra?: (d: DocR
               <a href={`/api/assets/${d._id}`} target="_blank" rel="noopener" className="font-medium text-ink-900 hover:text-emerald-700 hover:underline">{d.displayName}</a>
               <p className="text-xs text-ink-500">
                 {label(d.kind)}
-                {g ? ` · version ${d.version}` : ""} · {Math.max(1, Math.round(d.sizeBytes / 1024))} KB · uploaded {formatDateTime(d.createdAt)}
+                {g ? `, version ${d.version}` : ""}, {Math.max(1, Math.round(d.sizeBytes / 1024))} KB, uploaded {formatDateTime(d.createdAt)}
               </p>
             </div>
             {g && isLatest && d.kind === "agreement" ? <Badge tone="green">Latest</Badge> : g && d.kind === "agreement" ? <Badge>Superseded</Badge> : null}

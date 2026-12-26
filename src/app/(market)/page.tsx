@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AvailabilityTimeline } from "@/components/exit/timeline";
 import { VacancyTag } from "@/components/exit/labels";
+import { FlatmateFit } from "@/components/home/flatmate-fit";
+import { Handover } from "@/components/home/handover";
 import { HeroScene } from "@/components/home/hero-scene";
 import { HeroSearch } from "@/components/home/hero-search";
 import { LagosBlock } from "@/components/home/lagos-block";
-import { RoomPlan } from "@/components/home/room-plan";
+import { TakeOutMiddle } from "@/components/home/take-out-middle";
 import { ListingCard, ListingGrid } from "@/components/market/listing-card";
 import { buttonClass } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/brand";
@@ -114,9 +116,13 @@ export default async function Home() {
         </section>
       ) : null}
 
+      <section className="border-y border-cream-300 bg-white" aria-labelledby="middle">
+        <div className={`${wrap} py-16 sm:py-24`}><TakeOutMiddle /></div>
+      </section>
+
       <section className="bg-lagoon-900 text-white" aria-labelledby="upcoming">
-        <div className={`${wrap} py-16 sm:py-24`}>
-          <div className="mb-12 grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div className={`${wrap} pt-16 sm:pt-24`}>
+          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
             <h2 id="upcoming" className="max-w-[16ch] text-4xl font-bold leading-[0.98] tracking-[-0.02em] text-white sm:text-6xl">See homes before they&apos;re empty</h2>
             <div>
               <p className="text-lagoon-200">People who are moving out announce their home early. Their landlord approves the listing and chooses who comes next, so you can plan instead of rushing.</p>
@@ -126,6 +132,9 @@ export default async function Home() {
               </div>
             </div>
           </div>
+        </div>
+        <Handover />
+        <div className={`${wrap} pb-16 pt-6 sm:pb-24`}>
           {soon.items.length ? <AvailabilityTimeline items={soon.items} /> : <p className="border-t-2 border-danfo-500 pt-5 text-lagoon-200">No upcoming vacancies are listed yet. If you&apos;re leaving a rented home in Lagos, yours could be the first.</p>}
         </div>
       </section>
@@ -156,12 +165,12 @@ export default async function Home() {
       ) : null}
 
       <section className="border-y border-cream-300 bg-white" aria-labelledby="share">
-        <div className={`${wrap} grid items-center gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16`}>
-          <RoomPlan className="w-full max-w-lg" />
-          <div>
-            <h2 id="share" className={h2}>Split a flat with someone who lives the way you do</h2>
-            <p className="mt-4 max-w-prose text-lg text-ink-700">We match on budget, area, sleep, noise, guests and cleaning. We never match on tribe or religion, and landlords can&apos;t see your profile.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+        <div className={`${wrap} py-16 sm:py-20`}>
+          <h2 id="share" className={`${h2} max-w-[20ch]`}>Split a flat with someone who lives the way you do</h2>
+          <p className="mb-10 mt-4 max-w-prose text-lg text-ink-700">Change your habits and see how you&apos;d get on. We never match on tribe or religion, and landlords can&apos;t see your profile.</p>
+          <FlatmateFit />
+          <div className="mt-10">
+            <div className="flex flex-wrap gap-3">
               <Link href="/roommates" className={buttonClass("primary", "lg")}>Find a roommate</Link>
               <Link href="/exit-connect?category=room_replacement" className={buttonClass("outline", "lg")}>Take over a room</Link>
             </div>

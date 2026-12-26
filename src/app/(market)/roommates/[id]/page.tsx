@@ -8,6 +8,7 @@ import { getActor } from "@/server/auth/current";
 import { connectDb } from "@/server/db";
 import { RoommateConnection } from "@/server/models";
 import { viewRoommateProfile } from "@/server/services/roommates";
+import { BackLink } from "@/components/ui/misc";
 
 export const metadata = { title: "Roommate profile", robots: { index: false } };
 
@@ -35,12 +36,12 @@ export default async function RoommateProfilePage({ params }: { params: Promise<
 
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      <Link href="/roommates" className="text-sm font-semibold text-ink-500 hover:text-ink-900">← Back to matches</Link>
+      <BackLink href="/roommates">Back to matches</BackLink>
       <section className="rounded-2xl border border-cream-300 bg-white p-6 shadow-card">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">{p.displayName}</h1>
-            <p className="text-ink-600">{[p.occupation === "student" ? "Student" : p.occupation === "professional" ? "Working professional" : p.occupation ? "Other" : null, p.institution, p.campus].filter(Boolean).join(" · ")}</p>
+            <h1 className="text-4xl font-bold leading-[1.02] tracking-[-0.02em] text-ink-900 sm:text-5xl">{p.displayName}</h1>
+            <p className="text-ink-600">{[p.occupation === "student" ? "Student" : p.occupation === "professional" ? "Working professional" : p.occupation ? "Other" : null, p.institution, p.campus].filter(Boolean).join(", ")}</p>
           </div>
           {match ? <ScoreRing score={match.score} /> : null}
         </div>
@@ -80,7 +81,7 @@ export default async function RoommateProfilePage({ params }: { params: Promise<
 function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</dt>
+      <dt className="text-xs font-semibold text-ink-500">{label}</dt>
       <dd className="text-ink-900">{value}</dd>
     </div>
   );

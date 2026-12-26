@@ -24,7 +24,7 @@ export function ScoreRing({ score, className }: { score: number; className?: str
   return (
     <span className={cn("inline-flex flex-col items-center justify-center rounded-2xl bg-cream-100 px-3 py-2", className)}>
       <span className={cn("tabular text-2xl font-extrabold leading-none", tone)}>{score}%</span>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-500">match</span>
+      <span className="text-xs font-semibold text-ink-600">match</span>
     </span>
   );
 }

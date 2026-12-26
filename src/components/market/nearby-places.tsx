@@ -31,7 +31,7 @@ export function NearbyPlaces({ listingId }: { listingId: string }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {[...groups.entries()].map(([cat, items]) => (
           <div key={cat}>
-            <p className="text-xs font-bold uppercase tracking-wide text-ink-500">{cat}</p>
+            <p className="text-xs font-bold text-ink-500">{cat}</p>
             <ul className="mt-1 space-y-1 text-sm">
               {items.map((p) => (
                 <li key={`${p.name}-${p.distanceM}`} className="flex items-center justify-between gap-2">

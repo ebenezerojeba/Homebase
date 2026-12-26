@@ -148,7 +148,7 @@ function BookInspectionDialog({ listingId }: { listingId: string }) {
                 <input type="radio" name="slot" value={s.id} checked={slotId === s.id} onChange={() => setSlotId(s.id)} className="accent-emerald-700" />
                 <span>
                   <span className="block font-semibold text-ink-900">{new Date(s.startsAt).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</span>
-                  <span className="text-ink-600">{new Date(s.startsAt).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })} · {s.durationMinutes} min</span>
+                  <span className="text-ink-600">{new Date(s.startsAt).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}, {s.durationMinutes} min</span>
                 </span>
               </label>
             ))}

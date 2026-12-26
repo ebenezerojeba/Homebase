@@ -151,7 +151,7 @@ export function RoomPhotos({ roomShareId, count }: { roomShareId: string; count:
       multiple
       max={Math.max(0, 12 - count)}
       label="Add photos of the room"
-      hint="Real photos only · at least 2 to publish"
+      hint="Real photos only, at least 2 to publish"
       onChange={() => router.refresh()}
     />
   );

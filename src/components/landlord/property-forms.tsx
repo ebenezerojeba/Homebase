@@ -186,7 +186,7 @@ export function PropertyImages({ propertyId, images }: { propertyId: string; ima
         propertyId={propertyId}
         accept="image/jpeg,image/png,image/webp"
         label="Add photos"
-        hint="JPG, PNG or WebP · up to 8 MB"
+        hint="JPG, PNG or WebP, up to 8 MB"
         max={6}
         onChange={(files) => {
           if (files.length) {

@@ -49,7 +49,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="align-top">
-                <th scope="col" className="w-44 p-4 text-left text-xs font-semibold uppercase tracking-wide text-ink-500"><span className="sr-only">Detail</span></th>
+                <th scope="col" className="w-44 p-4 text-left text-xs font-semibold text-ink-500"><span className="sr-only">Detail</span></th>
                 {rows.map((r) => (
                   <th key={r.card.id} scope="col" className="p-4 text-left">
                     <Link href={`/homes/${r.card.id}`} className="block space-y-2">

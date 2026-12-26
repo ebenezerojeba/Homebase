@@ -67,7 +67,7 @@ export function VerificationForm({ listings, identityDone, allowProperty }: { li
           <p className="text-sm text-ink-600">Create a listing first, then verify it here.</p>
         )
       ) : null}
-      <FileUpload key={key} kind="verification_document" multiple max={6} label="Attach documents" hint="PDF or photo · up to 4 MB each · private" onChange={setDocs} onBusyChange={setUploading} />
+      <FileUpload key={key} kind="verification_document" multiple max={6} label="Attach documents" hint="PDF or photo, up to 4 MB each, private" onChange={setDocs} onBusyChange={setUploading} />
       <label className="block text-sm font-medium text-ink-800">Note for the reviewer (optional)<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className="mt-1 block w-full rounded-xl border border-cream-300 p-3 text-sm font-normal" /></label>
       <p className="text-xs text-ink-500">Documents are visible only to you and authorised Homebase reviewers, and are deleted automatically after the review is complete. We never show them to renters.</p>
       <FormError message={error} />

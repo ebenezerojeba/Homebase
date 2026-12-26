@@ -46,7 +46,7 @@ export default async function TenantsPage() {
                     <tr key={t._id.toString()}>
                       <Td><Link href={`/landlord/tenancies/${t._id}`} className="font-medium text-emerald-700 hover:underline">{u?.name ?? t.tenantName}</Link></Td>
                       <Td className="text-xs">{u?.email ?? t.tenantEmail}{u?.phone ? <span className="block">{u.phone}</span> : null}</Td>
-                      <Td>{t.propertyId?.name} · {t.unitId?.unitNumber}</Td>
+                      <Td>{t.propertyId?.name}, {t.unitId?.unitNumber}</Td>
                       <Td>{t.tenantId ? <StatusBadge status="accepted" /> : <span className="text-xs text-amber-700">Invited</span>}</Td>
                       <Td className={`text-right ${due ? "font-semibold text-amber-700" : ""}`}><Money kobo={due} /></Td>
                       <Td>{formatDate(t.nextDueDate)}</Td>

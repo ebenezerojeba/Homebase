@@ -49,7 +49,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Stat label="Rent expected (billed)" value={formatKobo(d.expectedKobo)} hint="Charges falling due in this period" />
         <Stat label="Confirmed rent received" value={formatKobo(d.collectedKobo)} tone="positive" hint="Only confirmed payments, by payment date" />
         <Stat label="Expenses recorded" value={formatKobo(d.expensesKobo)} hint="Voided expenses excluded" />
-        <Stat label="Net (received − expenses)" value={formatKobo(d.collectedKobo - d.expensesKobo)} tone={d.collectedKobo - d.expensesKobo >= 0 ? "default" : "danger"} hint={`Outstanding today: ${formatKobo(d.outstandingKobo)} · deposits held: ${formatKobo(d.depositsHeldKobo)}`} />
+        <Stat label="Net (received − expenses)" value={formatKobo(d.collectedKobo - d.expensesKobo)} tone={d.collectedKobo - d.expensesKobo >= 0 ? "default" : "danger"} hint={`Outstanding today: ${formatKobo(d.outstandingKobo)}, deposits held: ${formatKobo(d.depositsHeldKobo)}`} />
       </div>
 
       <Card className="mt-6">

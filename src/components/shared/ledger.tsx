@@ -17,7 +17,7 @@ export function BalanceCards({ b, role }: { b: BalanceSummary; role: "landlord" 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Stat label={role === "tenant" ? "You owe now" : "Outstanding now"} value={formatKobo(b.outstandingKobo)} tone={b.overdueKobo ? "danger" : b.outstandingKobo ? "warning" : "positive"} hint={b.overdueKobo ? `${formatKobo(b.overdueKobo)} past the grace period` : b.outstandingKobo ? "Within the grace period" : "Nothing due right now"} />
-      <Stat label="Next due" value={b.nextDue ? formatDate(b.nextDue.dueDate) : "—"} hint={b.nextDue ? `${formatKobo(b.nextDue.amountDueKobo)} · ${b.nextDue.label}` : "No upcoming charges"} />
+      <Stat label="Next due" value={b.nextDue ? formatDate(b.nextDue.dueDate) : "—"} hint={b.nextDue ? `${formatKobo(b.nextDue.amountDueKobo)}, ${b.nextDue.label}` : "No upcoming charges"} />
       <Stat label="Confirmed rent paid" value={formatKobo(b.confirmedPaidKobo)} tone="positive" hint={b.creditKobo ? `${formatKobo(b.creditKobo)} held as credit` : "All tenancy to date"} />
       <Stat label="Awaiting confirmation" value={formatKobo(b.pendingVerificationKobo)} hint={b.depositHeldKobo ? `Deposit held: ${formatKobo(b.depositHeldKobo)}` : "Not counted until confirmed"} />
     </div>
@@ -114,7 +114,7 @@ export function PaymentsTable({ payments, role, actions, showTenant }: { payment
             <Td><SourceBadge source={p.source} /></Td>
             <Td>
               <StatusBadge status={p.status} />
-              {p.status === "confirmed" && p.verifiedAt ? <span className="mt-0.5 block text-xs text-ink-500">by {p.verifiedBy?.name ?? (p.source === "provider" ? "provider" : "landlord")} · {formatDate(p.verifiedAt)}</span> : null}
+              {p.status === "confirmed" && p.verifiedAt ? <span className="mt-0.5 block text-xs text-ink-500">by {p.verifiedBy?.name ?? (p.source === "provider" ? "provider" : "landlord")}, {formatDate(p.verifiedAt)}</span> : null}
               {p.rejectionReason ? <span className="mt-0.5 block max-w-56 text-xs text-rose-700">{p.rejectionReason}</span> : null}
               {p.reversalReason && (p.status === "reversed" || p.status === "refunded") ? <span className="mt-0.5 block max-w-56 text-xs text-rose-700">{p.reversalReason}</span> : null}
             </Td>

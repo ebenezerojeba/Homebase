@@ -38,7 +38,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
             aria-current={sp.institution === i.slug ? "page" : undefined}
             className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold", sp.institution === i.slug ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-cream-300 bg-white text-ink-800 hover:border-emerald-600")}
           >
-            <GraduationCap className="size-4" aria-hidden /> {i.shortName} <span className="font-normal text-ink-500">· {i.city}</span>
+            <GraduationCap className="size-4" aria-hidden /> {i.shortName} <span className="font-normal text-ink-600">{i.city}</span>
           </Link>
         ))}
         {!opts.institutions.length ? <p className="text-sm text-ink-600">Institutions haven&apos;t been added yet.</p> : null}

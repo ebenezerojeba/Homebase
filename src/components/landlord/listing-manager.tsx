@@ -92,7 +92,7 @@ export function ListingPhotos({ listingId, images, floorPlans, captions, tags = 
           ))}
         </ul>
       ) : null}
-      <FileUpload kind="listing_image" listingId={listingId} accept="image/jpeg,image/png,image/webp" multiple max={Math.max(0, 30 - images.length)} label="Add photos" hint="Genuine photos of this property only: outside, rooms, kitchen, bathroom and compound · at least 3 · no stock, edited or AI-generated images" onChange={() => router.refresh()} />
+      <FileUpload kind="listing_image" listingId={listingId} accept="image/jpeg,image/png,image/webp" multiple max={Math.max(0, 30 - images.length)} label="Add photos" hint="Genuine photos of this property only: outside, rooms, kitchen, bathroom and compound, at least 3, no stock, edited or AI-generated images" onChange={() => router.refresh()} />
       <div className="space-y-2">
         <p className="text-sm font-semibold text-ink-800">Floor plans (optional)</p>
         {floorPlans.length ? (
@@ -116,7 +116,7 @@ export function AuthorityUpload({ listingId, uploaded, direct = false }: { listi
   return (
     <div className="space-y-2">
       {uploaded ? <p className="text-sm font-semibold text-emerald-700">{direct ? "Ownership document" : "Authority document"} uploaded (private).</p> : null}
-      <FileUpload kind="listing_authority_document" listingId={listingId} max={3} label={uploaded ? "Upload another document" : direct ? "Upload proof of ownership" : "Upload letter of authority"} hint={direct ? "e.g. Certificate of Occupancy, deed of assignment, Governor's consent or a recent land-use charge receipt · only Homebase reviewers can see it" : "PDF or photo · only Homebase reviewers can see it"} onChange={() => router.refresh()} />
+      <FileUpload kind="listing_authority_document" listingId={listingId} max={3} label={uploaded ? "Upload another document" : direct ? "Upload proof of ownership" : "Upload letter of authority"} hint={direct ? "e.g. Certificate of Occupancy, deed of assignment, Governor's consent or a recent land-use charge receipt, only Homebase reviewers can see it" : "PDF or photo, only Homebase reviewers can see it"} onChange={() => router.refresh()} />
     </div>
   );
 }
@@ -236,7 +236,7 @@ export function SlotManager({ listingId, slots }: { listingId: string; slots: { 
             <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-cream-300">
               <span>
                 <span className="font-semibold text-ink-900">{new Date(s.startsAt).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}</span>
-                <span className="block text-xs text-ink-500">{s.durationMinutes} min · {s.booking ? `booked (${s.booking})` : "open"}</span>
+                <span className="block text-xs text-ink-500">{s.durationMinutes} min, {s.booking ? `booked (${s.booking})` : "open"}</span>
               </span>
               <button
                 type="button"

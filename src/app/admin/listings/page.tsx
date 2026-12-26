@@ -84,7 +84,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                   <li key={l._id.toString()} className="flex items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
                       <Link href={`/admin/listings/${l._id}`} className="font-semibold text-ink-900 hover:underline">{l.title}</Link>
-                      <span className="block text-xs text-ink-500">{l.address.neighbourhood}, {l.address.lga} · {SOURCE_LABELS[l.source?.channel ?? "landlord"]}</span>
+                      <span className="block text-xs text-ink-500">{l.address.neighbourhood}, {l.address.lga}, {SOURCE_LABELS[l.source?.channel ?? "landlord"]}</span>
                     </span>
                     <StatusBadge status={l.status} />
                   </li>
@@ -132,7 +132,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
           {list.items.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-ink-500">
+                <thead className="text-xs text-ink-500">
                   <tr><th className="py-2">Listing</th><th>Landlord</th><th>Rent</th><th>Status</th><th>Checks</th><th>Confirmed</th></tr>
                 </thead>
                 <tbody className="divide-y divide-cream-200">
@@ -140,7 +140,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                     <tr key={l._id.toString()}>
                       <td className="py-2 pr-3">
                         <Link href={`/admin/listings/${l._id}`} className="font-semibold text-ink-900 hover:underline">{l.title}</Link>
-                        <span className="block text-xs text-ink-500">{l.address.neighbourhood}, {l.address.lga} · {l.imageAssetIds.length} photos · {SOURCE_LABELS[l.source?.channel ?? "landlord"]}</span>
+                        <span className="block text-xs text-ink-500">{l.address.neighbourhood}, {l.address.lga}, {l.imageAssetIds.length} photos, {SOURCE_LABELS[l.source?.channel ?? "landlord"]}</span>
                         {l.flags.length ? <Badge tone="amber" className="mt-1">{l.flags.length} flag{l.flags.length === 1 ? "" : "s"}</Badge> : null}
                       </td>
                       <td className="pr-3 text-xs text-ink-600">{l.landlordId?.name}<span className="block">{l.landlordId?.email}</span></td>

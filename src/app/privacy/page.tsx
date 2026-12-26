@@ -12,8 +12,8 @@ export default function PrivacyPage() {
   return (
     <main id="main" className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <Link href="/" aria-label={`${APP_NAME} home`}><Logo size="md" /></Link>
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Privacy notice</h1>
-      <p className="mt-2 text-sm text-ink-500">Draft for legal review · applies to landlords and tenants using {APP_NAME}</p>
+      <h1 className="mt-6 text-4xl font-bold leading-[1.02] tracking-[-0.02em] sm:text-5xl">Privacy notice</h1>
+      <p className="mt-2 text-sm text-ink-500">Draft for legal review, applies to landlords and tenants using {APP_NAME}</p>
       <div className="mt-8 space-y-6 text-[15px] leading-relaxed text-ink-700 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-ink-900 [&_li]:ml-5 [&_li]:list-disc">
         <p>We process personal data in line with the Nigeria Data Protection Act 2023 (NDPA). This notice explains what we collect, why, how long we keep it, and your rights.</p>
         <h2>What we collect</h2>

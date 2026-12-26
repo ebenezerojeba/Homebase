@@ -120,11 +120,11 @@ export function ImportPanel({ showLandlordColumn }: { showLandlordColumn: boolea
       {preview ? (
         <div className="space-y-2">
           <p className="text-sm text-ink-700" aria-live="polite">
-            <strong>{preview.total}</strong> rows · <strong className="text-emerald-700">{preview.valid} ready</strong> · <strong className={preview.invalid ? "text-rose-700" : ""}>{preview.invalid} with errors</strong> (rows with errors are skipped; fix them and upload again)
+            <strong>{preview.total}</strong> rows, <strong className="text-emerald-700">{preview.valid} ready</strong>, <strong className={preview.invalid ? "text-rose-700" : ""}>{preview.invalid} with errors</strong> (rows with errors are skipped; fix them and upload again)
           </p>
           <div className="overflow-x-auto rounded-xl border border-cream-300 bg-white">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-cream-50 text-xs uppercase tracking-wide text-ink-500">
+              <thead className="bg-cream-50 text-xs text-ink-500">
                 <tr><th className="px-3 py-2">Row</th><th>Listing</th><th>Rent</th>{showLandlordColumn ? <th>Landlord</th> : null}<th className="pr-3">Result</th></tr>
               </thead>
               <tbody className="divide-y divide-cream-200">

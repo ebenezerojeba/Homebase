@@ -110,7 +110,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <div className="min-w-0 space-y-12">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-cream-300 pb-6 font-semibold text-ink-800">
               {!isCommercial ? <span className="inline-flex items-center gap-1.5"><BedDouble className="size-4" aria-hidden /> {l.bedrooms} bedroom{l.bedrooms === 1 ? "" : "s"}</span> : null}
-              <span className="inline-flex items-center gap-1.5"><Bath className="size-4" aria-hidden /> {l.bathrooms} bathroom{l.bathrooms === 1 ? "" : "s"}{l.toilets != null ? ` · ${l.toilets} toilet${l.toilets === 1 ? "" : "s"}` : ""}</span>
+              <span className="inline-flex items-center gap-1.5"><Bath className="size-4" aria-hidden /> {l.bathrooms} bathroom{l.bathrooms === 1 ? "" : "s"}{l.toilets != null ? `, ${l.toilets} toilet${l.toilets === 1 ? "" : "s"}` : ""}</span>
               <span className="inline-flex items-center gap-1.5"><Sofa className="size-4" aria-hidden /> {label(l.furnishing)}</span>
               <span className="inline-flex items-center gap-1.5"><Home className="size-4" aria-hidden /> {l.accommodation === "shared" ? "Shared" : "Private"}</span>
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden /> Available {new Date(l.availableFrom) <= new Date() ? "now" : `from ${new Date(l.availableFrom).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}`}</span>

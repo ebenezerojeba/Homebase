@@ -22,7 +22,7 @@ export default async function LandlordApplications() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-bold text-ink-900">{a.applicantId?.name ?? "Applicant"} <StatusBadge status={a.status} className="ml-1 align-middle" /></p>
-                  <p className="text-sm text-ink-600"><Link href={`/landlord/listings/${a.listingId?._id}`} className="hover:underline">{a.listingId?.title}</Link> · applied {new Date(a.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p>
+                  <p className="text-sm text-ink-600"><Link href={`/landlord/listings/${a.listingId?._id}`} className="hover:underline">{a.listingId?.title}</Link>, applied {new Date(a.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p>
                 </div>
                 <ApplicationActions id={a._id.toString()} status={a.status} isLandlord />
               </div>

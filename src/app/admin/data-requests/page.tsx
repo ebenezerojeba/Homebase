@@ -26,7 +26,7 @@ export default async function DataRequestsPage() {
                 {items.map((r) => (
                   <tr key={r._id.toString()}>
                     <Td>{formatDateTime(r.createdAt)}</Td>
-                    <Td>{r.userId?.name}<span className="block text-xs text-ink-500">{r.userId?.email} · {r.userId?.role}</span></Td>
+                    <Td>{r.userId?.name}<span className="block text-xs text-ink-500">{r.userId?.email}, {r.userId?.role}</span></Td>
                     <Td className="capitalize">{r.type}</Td>
                     <Td className="max-w-sm whitespace-pre-wrap text-xs">{r.details}</Td>
                     <Td><StatusBadge status={r.status === "open" ? "submitted" : r.status === "completed" ? "completed" : r.status === "declined" ? "rejected" : "in_progress"} /></Td>

@@ -9,7 +9,7 @@ export function TenancySwitcher({ all, currentId, base }: { all: { _id: { toStri
     <nav className="no-print mb-5 flex flex-wrap gap-1.5" aria-label="Choose tenancy">
       {all.map((t) => (
         <Link key={t._id.toString()} href={`${base}?t=${t._id}`} aria-current={t._id.toString() === currentId ? "true" : undefined} className={cn("rounded-full px-3 py-1 text-xs font-medium", t._id.toString() === currentId ? "bg-emerald-700 text-white" : "bg-cream-200 text-ink-700 hover:bg-cream-300")}>
-          {t.unitId?.unitNumber} · {formatDate(t.startDate)}–{formatDate(t.endDate)}
+          {t.unitId?.unitNumber}, {formatDate(t.startDate)}–{formatDate(t.endDate)}
           {t.status !== "active" ? " (past)" : ""}
         </Link>
       ))}

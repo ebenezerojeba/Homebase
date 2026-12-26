@@ -29,9 +29,9 @@ export default async function PrintRecordPage({ params }: { params: Promise<{ te
       <article className="print-card rounded-3xl border border-cream-300 bg-white p-6 sm:p-10">
         <Logo size="sm" />
         <h1 className="mt-1 text-2xl font-semibold">Shared tenancy record</h1>
-        <p className="mt-1 text-sm text-ink-600">{t.tenantName} · {formatDate(t.startDate)} – {formatDate(t.endDate)} · {events.length} entries · generated {formatDateTime(new Date())} WAT</p>
+        <p className="mt-1 text-sm text-ink-600">{t.tenantName}, {formatDate(t.startDate)} – {formatDate(t.endDate)}, {events.length} entries, generated {formatDateTime(new Date())} WAT</p>
         <table className="mt-6 w-full text-sm">
-          <thead><tr className="border-b border-cream-200 text-left text-xs uppercase tracking-wide text-ink-500"><th className="py-2 pr-3 font-medium">When (WAT)</th><th className="py-2 pr-3 font-medium">Event</th><th className="py-2 pr-3 font-medium">Source</th><th className="py-2 font-medium">By</th></tr></thead>
+          <thead><tr className="border-b border-cream-200 text-left text-xs text-ink-500"><th className="py-2 pr-3 font-medium">When (WAT)</th><th className="py-2 pr-3 font-medium">Event</th><th className="py-2 pr-3 font-medium">Source</th><th className="py-2 font-medium">By</th></tr></thead>
           <tbody>
             {events.map((e) => (
               <tr key={e._id.toString()} className="border-b border-cream-100 align-top">

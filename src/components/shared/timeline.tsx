@@ -110,9 +110,9 @@ export function TimelineView({ events, basePath, category, hasMore, nextBefore, 
                 <p className="mt-0.5 text-sm text-ink-700">{e.summary}</p>
                 <p className="mt-1 text-xs text-ink-500">
                   <time dateTime={e.occurredAt.toISOString()}>{formatDateTime(e.occurredAt)} WAT</time>
-                  {" · "}
+                  {", "}
                   {e.actorId?.name ?? (e.actorRole === "system" || !e.actorRole ? "System" : "Former user")}
-                  {e.correctsEventId ? " · corrects an earlier entry" : ""}
+                  {e.correctsEventId ? ", corrects an earlier entry" : ""}
                 </p>
               </li>
             );

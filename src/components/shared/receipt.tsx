@@ -24,20 +24,20 @@ export function ReceiptDocument({ data }: { data: Data }) {
         <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">This receipt was voided on {formatDateTime(r.voidedAt)}: {r.voidReason}. The payment no longer counts towards the balance.</p>
       ) : null}
       <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-        <div><dt className="text-xs uppercase tracking-wide text-ink-500">Received from</dt><dd className="mt-1 font-medium">{tenancy?.tenantName}</dd></div>
-        <div><dt className="text-xs uppercase tracking-wide text-ink-500">Paid to</dt><dd className="mt-1 font-medium">{landlord?.name}</dd></div>
-        <div><dt className="text-xs uppercase tracking-wide text-ink-500">Property</dt><dd className="mt-1">{tenancy?.propertyId?.name}, {tenancy?.unitId?.unitNumber}<span className="block text-ink-500">{tenancy?.propertyId?.address.line1}, {tenancy?.propertyId?.address.city}, {tenancy?.propertyId?.address.state}</span></dd></div>
-        <div><dt className="text-xs uppercase tracking-wide text-ink-500">Payment</dt><dd className="mt-1">{label(r.method)} on {formatDate(r.paidOn, "long")}{payment?.externalReference || payment?.providerReference ? <span className="block font-mono text-xs text-ink-500">Ref {payment.externalReference ?? payment.providerReference}</span> : null}</dd></div>
+        <div><dt className="text-xs text-ink-500">Received from</dt><dd className="mt-1 font-medium">{tenancy?.tenantName}</dd></div>
+        <div><dt className="text-xs text-ink-500">Paid to</dt><dd className="mt-1 font-medium">{landlord?.name}</dd></div>
+        <div><dt className="text-xs text-ink-500">Property</dt><dd className="mt-1">{tenancy?.propertyId?.name}, {tenancy?.unitId?.unitNumber}<span className="block text-ink-500">{tenancy?.propertyId?.address.line1}, {tenancy?.propertyId?.address.city}, {tenancy?.propertyId?.address.state}</span></dd></div>
+        <div><dt className="text-xs text-ink-500">Payment</dt><dd className="mt-1">{label(r.method)} on {formatDate(r.paidOn, "long")}{payment?.externalReference || payment?.providerReference ? <span className="block font-mono text-xs text-ink-500">Ref {payment.externalReference ?? payment.providerReference}</span> : null}</dd></div>
       </dl>
       <table className="mt-8 w-full text-sm">
-        <thead><tr className="border-b border-cream-200 text-left text-xs uppercase tracking-wide text-ink-500"><th className="py-2 font-medium">Applied to</th><th className="py-2 text-right font-medium">Amount</th></tr></thead>
+        <thead><tr className="border-b border-cream-200 text-left text-xs text-ink-500"><th className="py-2 font-medium">Applied to</th><th className="py-2 text-right font-medium">Amount</th></tr></thead>
         <tbody>
           {r.purpose === "deposit" ? (
             <tr className="border-b border-cream-100"><td className="py-2">Security deposit</td><td className="tabular py-2 text-right">{formatKobo(r.amountKobo)}</td></tr>
           ) : (
             r.lines.map((l, i) => (
               <tr key={i} className="border-b border-cream-100">
-                <td className="py-2">{l.label} · {formatDate(l.periodStart)} – {formatDate(l.periodEnd)}</td>
+                <td className="py-2">{l.label}, {formatDate(l.periodStart)} – {formatDate(l.periodEnd)}</td>
                 <td className="tabular py-2 text-right">{formatKobo(l.amountKobo)}</td>
               </tr>
             ))

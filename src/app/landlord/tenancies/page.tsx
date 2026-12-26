@@ -29,7 +29,7 @@ export default async function TenanciesPage({ searchParams }: { searchParams: Pr
         <Card>
           <CardBody>
             <Table>
-              <thead><tr><Th>Tenant</Th><Th>Property · unit</Th><Th>Rent</Th><Th>Period</Th><Th>Next due</Th><Th>Status</Th></tr></thead>
+              <thead><tr><Th>Tenant</Th><Th>Property, unit</Th><Th>Rent</Th><Th>Period</Th><Th>Next due</Th><Th>Status</Th></tr></thead>
               <tbody>
                 {items.map((t) => {
                   const rent = [...t.rentSchedule].sort((a, b) => +b.effectiveFrom - +a.effectiveFrom)[0];
@@ -39,7 +39,7 @@ export default async function TenanciesPage({ searchParams }: { searchParams: Pr
                         <Link href={`/landlord/tenancies/${t._id}`} className="font-medium text-emerald-700 hover:underline">{t.tenantName}</Link>
                         {!t.tenantId ? <span className="ml-2 text-xs text-amber-700">not joined</span> : null}
                       </Td>
-                      <Td>{t.propertyId?.name} · {t.unitId?.unitNumber}</Td>
+                      <Td>{t.propertyId?.name}, {t.unitId?.unitNumber}</Td>
                       <Td><Money kobo={rent?.amountKobo ?? 0} /> <span className="text-xs text-ink-500">{label(t.frequency).toLowerCase()}</span></Td>
                       <Td>{formatDate(t.startDate)} – {formatDate(t.endDate)}</Td>
                       <Td>{formatDate(t.nextDueDate)}</Td>

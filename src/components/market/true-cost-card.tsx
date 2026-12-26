@@ -96,7 +96,7 @@ export function TrueCostBreakdown({ r }: { r: TrueCostResponse }) {
         <span className="rounded-full bg-cream-100 px-2.5 py-1 font-semibold text-ink-700">Source: {SOURCE_LABELS[c.dataSource] ?? c.dataSource}</span>
         {c.stale ? <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-700">Fare data over 90 days old</span> : null}
         {c.lowConfidence ? <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-700">Low confidence estimate</span> : null}
-        {r.affordability ? <span className={cn("rounded-full px-2.5 py-1 font-bold", AFFORD_TONE[r.affordability.label])}>{r.affordability.label} · {r.affordability.percentOfIncome}% of income</span> : null}
+        {r.affordability ? <span className={cn("rounded-full px-2.5 py-1 font-bold", AFFORD_TONE[r.affordability.label])}>{r.affordability.label}, {r.affordability.percentOfIncome}% of income</span> : null}
       </div>
       <p className="text-xs text-ink-500">From {r.origin?.name} to {r.destination.name}. Fares last checked {new Date(c.lastVerifiedAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}. Estimates, not quotes — real fares change with fuel prices and traffic.</p>
     </div>

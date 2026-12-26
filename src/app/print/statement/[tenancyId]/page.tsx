@@ -39,12 +39,12 @@ export default async function StatementPage({ params, searchParams }: { params: 
         <header className="border-b border-cream-200 pb-5">
           <Logo size="sm" />
           <h1 className="mt-1 text-2xl font-semibold">Tenancy statement</h1>
-          <p className="mt-2 text-sm text-ink-700">{s.tenancy.tenantName} · {property?.name}, {unit?.unitNumber}</p>
-          <p className="text-sm text-ink-500">{formatDate(from, "long")} – {formatDate(to, "long")} · generated {formatDateTime(new Date())} WAT</p>
+          <p className="mt-2 text-sm text-ink-700">{s.tenancy.tenantName}, {property?.name}, {unit?.unitNumber}</p>
+          <p className="text-sm text-ink-500">{formatDate(from, "long")} – {formatDate(to, "long")}, generated {formatDateTime(new Date())} WAT</p>
         </header>
         <table className="mt-6 w-full text-sm">
           <thead>
-            <tr className="border-b border-cream-200 text-left text-xs uppercase tracking-wide text-ink-500">
+            <tr className="border-b border-cream-200 text-left text-xs text-ink-500">
               <th className="py-2 font-medium">Date</th><th className="py-2 font-medium">Description</th><th className="py-2 text-right font-medium">Charges</th><th className="py-2 text-right font-medium">Payments / credits</th><th className="py-2 text-right font-medium">Balance</th>
             </tr>
           </thead>
@@ -67,7 +67,7 @@ export default async function StatementPage({ params, searchParams }: { params: 
         {s.pendingClaims.length ? (
           <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-700">
             <p className="font-semibold">Reported payments awaiting landlord confirmation (not included above)</p>
-            <ul className="mt-1">{s.pendingClaims.map((p, i) => <li key={i} className="tabular">{formatDate(p.date)} · {formatKobo(p.amountKobo)}{p.reference ? ` · ref ${p.reference}` : ""}</li>)}</ul>
+            <ul className="mt-1">{s.pendingClaims.map((p, i) => <li key={i} className="tabular">{formatDate(p.date)}, {formatKobo(p.amountKobo)}{p.reference ? `, ref ${p.reference}` : ""}</li>)}</ul>
           </div>
         ) : null}
         <p className="mt-6 text-xs text-ink-500">A positive balance means money owed; negative means credit. Only confirmed payments are included. Balance includes charges billed up to the end date, including those not yet due.</p>

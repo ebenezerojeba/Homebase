@@ -19,9 +19,9 @@ export default async function CommutePage() {
         <Card>
           <CardHeader title="Use it" />
           <CardBody className="space-y-2 text-sm">
-            <Link href="/homes?sort=true_cost" className="block font-semibold text-emerald-700 hover:underline">Homes sorted by true cost →</Link>
-            <Link href="/tenant/saved" className="block font-semibold text-emerald-700 hover:underline">Rank my saved homes →</Link>
-            <Link href="/tools/true-cost-calculator" className="block font-semibold text-emerald-700 hover:underline">Calculator for any home →</Link>
+            <Link href="/homes?sort=true_cost" className="block font-semibold text-emerald-700 hover:underline">Homes sorted by true cost</Link>
+            <Link href="/tenant/saved" className="block font-semibold text-emerald-700 hover:underline">Rank my saved homes</Link>
+            <Link href="/tools/true-cost-calculator" className="block font-semibold text-emerald-700 hover:underline">Calculator for any home</Link>
           </CardBody>
         </Card>
       </div>

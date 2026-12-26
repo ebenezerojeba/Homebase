@@ -57,7 +57,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                 <div className="space-y-1 p-4">
                   <p className="tabular text-lg font-extrabold text-ink-900">{formatKobo(r.contributionKobo).replace(/\.00$/, "")}<span className="text-sm font-semibold text-ink-500">/{r.contributionPeriod === "monthly" ? "mo" : "yr"}</span></p>
                   <h2 className="line-clamp-1 font-bold text-ink-900">{r.title}</h2>
-                  <p className="text-sm text-ink-600">{r.address.neighbourhood}, {r.address.city} · {ROOM_TYPE_LABELS[r.roomType]}</p>
+                  <p className="text-sm text-ink-600">{r.address.neighbourhood}, {r.address.city}, {ROOM_TYPE_LABELS[r.roomType]}</p>
                   <p className="text-xs text-ink-500">Available {new Date(r.availableFrom) <= new Date() ? "now" : new Date(r.availableFrom).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</p>
                 </div>
               </Link>

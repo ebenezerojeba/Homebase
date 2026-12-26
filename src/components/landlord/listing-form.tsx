@@ -263,7 +263,7 @@ export function ListingForm({ id, initial, zones, neighbourhoods = {}, mode = "l
           <p className="text-xs text-ink-500">Tick only what this property actually has today. Renters will report anything that isn&apos;t true.</p>
           {FACILITY_GROUPS.map((g) => (
             <div key={g.title}>
-              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-ink-500">{g.title}</p>
+              <p className="mb-1.5 text-xs font-bold text-ink-500">{g.title}</p>
               <div className="flex flex-wrap gap-2">
                 {g.items.map((f) => (
                   <label key={f} className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cream-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">

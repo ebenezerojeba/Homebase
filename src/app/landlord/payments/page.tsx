@@ -36,7 +36,7 @@ export default async function LandlordPaymentsPage({ searchParams }: { searchPar
             <a href={`/api/exports?${exportQs}`} className={buttonClass("outline")}>Export CSV</a>
             <Link href="/landlord/reconciliation" className={buttonClass("outline")}>Payment review</Link>
             {tenancies.items.length ? (
-              <RecordPaymentDialog defaultOpen={sp.record === "1"} tenancies={tenancies.items.map((t) => ({ id: t._id.toString(), label: `${t.tenantName} · ${t.propertyId?.name} ${t.unitId?.unitNumber}` }))} trigger={<button className={buttonClass("primary")}>Record payment</button>} />
+              <RecordPaymentDialog defaultOpen={sp.record === "1"} tenancies={tenancies.items.map((t) => ({ id: t._id.toString(), label: `${t.tenantName}, ${t.propertyId?.name} ${t.unitId?.unitNumber}` }))} trigger={<button className={buttonClass("primary")}>Record payment</button>} />
             ) : null}
           </>
         }

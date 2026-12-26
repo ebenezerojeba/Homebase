@@ -172,7 +172,7 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
                     ) : (
                       <>
                         {time(m.createdAt)}
-                        {m.mine ? (m.readByOther ? " · Read" : " · Delivered") : ""}
+                        {m.mine ? (m.readByOther ? ", Read" : ", Delivered") : ""}
                       </>
                     )}
                   </p>
@@ -197,9 +197,9 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
         }}
       >
         {tenancyId ? (
-          <FileUpload key={uploadKey} kind="message_attachment" tenancyId={tenancyId} max={4} label="Attach" hint="Photo or PDF · 4 MB" onChange={setFiles} onBusyChange={setUploading} />
+          <FileUpload key={uploadKey} kind="message_attachment" tenancyId={tenancyId} max={4} label="Attach" hint="Photo or PDF, 4 MB" onChange={setFiles} onBusyChange={setUploading} />
         ) : kind ? (
-          <FileUpload key={uploadKey} kind="chat_image" conversationId={conversationId} accept="image/jpeg,image/png,image/webp" max={4} label="Add photo" hint="Photos only · never send ID or bank details" onChange={setFiles} onBusyChange={setUploading} />
+          <FileUpload key={uploadKey} kind="chat_image" conversationId={conversationId} accept="image/jpeg,image/png,image/webp" max={4} label="Add photo" hint="Photos only, never send ID or bank details" onChange={setFiles} onBusyChange={setUploading} />
         ) : null}
         <div className="flex items-end gap-2">
           <label htmlFor="msg" className="sr-only">Message</label>

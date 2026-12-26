@@ -63,7 +63,7 @@ export async function SeekerHome({ actor }: { actor: Actor }) {
             <ul className="divide-y divide-cream-200">
               {upcoming.map((v) => (
                 <li key={v._id.toString()} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span><strong className="text-ink-900">{new Date(v.startsAt).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}</strong> · {v.listingId?.title}</span>
+                  <span><strong className="text-ink-900">{new Date(v.startsAt).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}</strong>, {v.listingId?.title}</span>
                   <StatusBadge status={v.status} />
                 </li>
               ))}

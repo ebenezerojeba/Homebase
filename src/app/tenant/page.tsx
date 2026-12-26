@@ -33,7 +33,7 @@ export default async function TenantHome() {
   const active = t.status === "active";
   return (
     <>
-      <PageHeader title={`Hello, ${actor.name.split(" ")[0]}`} description={`${t.propertyId?.name} · ${t.unitId?.unitNumber}`} />
+      <PageHeader title={`Hello, ${actor.name.split(" ")[0]}`} description={`${t.propertyId?.name}, ${t.unitId?.unitNumber}`} />
 
       {!active ? <Alert tone="info" className="mb-6">This tenancy {t.status === "ended" ? "has ended" : "was ended early"}. Your records remain available.</Alert> : null}
 
@@ -95,7 +95,7 @@ export default async function TenantHome() {
                 <li key={p._id.toString()} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                   <div>
                     <Money kobo={p.amountKobo} className="font-semibold" />
-                    <p className="text-xs text-ink-500">{formatDate(p.paidOn)} · {p.method.replace("_", " ")}{p.purpose === "deposit" ? " · deposit" : ""}</p>
+                    <p className="text-xs text-ink-500">{formatDate(p.paidOn)}, {p.method.replace("_", " ")}{p.purpose === "deposit" ? ", deposit" : ""}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={p.status} />

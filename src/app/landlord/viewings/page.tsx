@@ -44,7 +44,7 @@ function Group({ title, items, past }: { title: string; items: Awaited<ReturnTyp
             <li key={b._id.toString()} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="font-semibold text-ink-900">{when(b.startsAt)} <StatusBadge status={b.status} className="ml-1 align-middle" /></p>
-                <p className="text-sm text-ink-600">{b.seekerId?.name ?? "Renter"} · <Link href={`/landlord/listings/${b.listingId?._id}`} className="hover:underline">{b.listingId?.title ?? "Listing"}</Link></p>
+                <p className="text-sm text-ink-600">{b.seekerId?.name ?? "Renter"}, <Link href={`/landlord/listings/${b.listingId?._id}`} className="hover:underline">{b.listingId?.title ?? "Listing"}</Link></p>
                 {b.note ? <p className="mt-1 text-sm text-ink-700">“{b.note}”</p> : null}
               </div>
               <BookingActions id={b._id.toString()} status={b.status} isLandlord past={Boolean(past) || new Date(b.startsAt) < new Date()} />

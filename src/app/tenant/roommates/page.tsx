@@ -98,7 +98,7 @@ export default async function TenantRoommates() {
                   </div>
                   {g.savedListingIds.length ? (
                     <ul className="mt-2 space-y-1 text-sm">
-                      {g.savedListingIds.map((l) => <li key={l._id.toString()}><Link href={`/homes/${l._id}`} className="text-emerald-700 hover:underline">{l.title}</Link> <span className="text-ink-500">· {l.address?.neighbourhood}</span></li>)}
+                      {g.savedListingIds.map((l) => <li key={l._id.toString()}><Link href={`/homes/${l._id}`} className="text-emerald-700 hover:underline">{l.title}</Link> <span className="text-ink-600">{l.address?.neighbourhood}</span></li>)}
                     </ul>
                   ) : null}
                   <div className="mt-3"><GroupActions id={g._id.toString()} invited={g.invited} connections={connectionOptions.filter((c) => !g.memberIds.some((m) => m._id.toString() === c.userId))} /></div>

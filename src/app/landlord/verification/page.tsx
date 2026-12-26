@@ -44,8 +44,8 @@ export default async function LandlordVerification() {
             <ul className="divide-y divide-cream-200">
               {v.requests.map((r) => (
                 <li key={r._id.toString()} className="py-3 text-sm">
-                  <p className="font-semibold text-ink-900">{TYPE_LABELS[r.type]}{r.listingId ? ` · ${r.listingId.title}` : ""} <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
-                  <p className="text-ink-500">Submitted {new Date(r.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}{r.documentsPurgedAt ? " · documents deleted after review" : ""}</p>
+                  <p className="font-semibold text-ink-900">{TYPE_LABELS[r.type]}{r.listingId ? `, ${r.listingId.title}` : ""} <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
+                  <p className="text-ink-500">Submitted {new Date(r.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}{r.documentsPurgedAt ? ", documents deleted after review" : ""}</p>
                   {r.decisionNote ? <p className="mt-1 text-ink-700">Reviewer: {r.decisionNote}</p> : null}
                 </li>
               ))}

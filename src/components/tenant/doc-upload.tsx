@@ -14,7 +14,7 @@ export function TenantDocUpload({ tenancyId }: { tenancyId: string }) {
       tenancyId={tenancyId}
       max={1}
       label="Share a document with your landlord"
-      hint="PDF or photo · up to 10 MB · don't upload ID documents"
+      hint="PDF or photo, up to 10 MB, don't upload ID documents"
       onChange={(f) => {
         if (f.length) {
           setKey((k) => k + 1);

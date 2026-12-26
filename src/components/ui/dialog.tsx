@@ -39,10 +39,10 @@ export function Dialog({
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-cream-300 sm:hidden" aria-hidden />
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <D.Title className="text-lg font-semibold text-ink-900">{title}</D.Title>
+              <D.Title className="text-2xl font-bold leading-tight text-ink-900">{title}</D.Title>
               {description ? <D.Description className="mt-1 text-sm text-ink-600">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
             </div>
-            <D.Close className="rounded-lg p-1 text-ink-500 hover:bg-cream-200 hover:text-ink-800" aria-label="Close">
+            <D.Close className="-mr-2 -mt-1.5 grid size-10 shrink-0 place-items-center rounded-xl text-ink-600 hover:bg-cream-200 hover:text-ink-900" aria-label="Close">
               <X className="size-5" />
             </D.Close>
           </div>

@@ -29,7 +29,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       <div className="mb-6 rounded-2xl border border-cream-300 bg-cream-50 p-4 text-sm">
         <p className="font-semibold text-ink-900">
           {preview.property?.name}
-          {preview.unit ? ` · ${preview.unit.unitNumber}` : ""}
+          {preview.unit ? `, ${preview.unit.unitNumber}` : ""}
         </p>
         <p className="text-ink-600">{preview.property ? `${preview.property.city}, ${preview.property.state}` : null}</p>
         <dl className="mt-4 grid grid-cols-2 gap-3">

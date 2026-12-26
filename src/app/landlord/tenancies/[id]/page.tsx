@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, DescriptionList, PageHeader } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
-import { Money, Tabs, Table, Td, Th } from "@/components/ui/misc";
+import { BackLink, Money, Tabs, Table, Td, Th } from "@/components/ui/misc";
 import { BalanceCards, ChargesTable, PaymentsTable } from "@/components/shared/ledger";
 import { DocumentList } from "@/components/shared/documents";
 import { InspectionView } from "@/components/shared/inspections";
@@ -58,13 +58,13 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
   return (
     <>
       <PageHeader
-        back={<Link href="/landlord/tenancies" className="text-sm text-emerald-700 hover:underline">← Tenancies</Link>}
+        back={<BackLink href="/landlord/tenancies">Tenancies</BackLink>}
         title={<span className="flex flex-wrap items-center gap-3">{t.tenantName} <StatusBadge status={t.status} /></span>}
-        description={`${property?.name} · ${unit?.unitNumber} · ${formatDate(t.startDate)} – ${formatDate(t.endDate)}`}
+        description={`${property?.name}, ${unit?.unitNumber}, ${formatDate(t.startDate)} – ${formatDate(t.endDate)}`}
         actions={
           <>
             {convId ? <Link href={`/landlord/messages/${convId}`} className={buttonClass("outline")}>Message</Link> : null}
-            <RecordPaymentDialog tenancies={[{ id, label: `${t.tenantName} · ${unit?.unitNumber}` }]} defaultTenancyId={id} openCharges={openCharges.map((c) => ({ id: c._id.toString(), label: `${c.label} due ${formatDate(c.dueDate)} (${formatKobo(c.amountKobo - c.allocatedKobo)} left)` }))} trigger={<button className={buttonClass("primary")}>Record payment</button>} />
+            <RecordPaymentDialog tenancies={[{ id, label: `${t.tenantName}, ${unit?.unitNumber}` }]} defaultTenancyId={id} openCharges={openCharges.map((c) => ({ id: c._id.toString(), label: `${c.label} due ${formatDate(c.dueDate)} (${formatKobo(c.amountKobo - c.allocatedKobo)} left)` }))} trigger={<button className={buttonClass("primary")}>Record payment</button>} />
           </>
         }
       />
@@ -112,7 +112,7 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
                   { label: "Start date", value: formatDate(t.startDate, "long") },
                   { label: "End date", value: formatDate(t.endDate, "long") },
                   { label: "Grace period", value: <span className="flex items-center gap-2">{t.gracePeriodDays} days {active ? <GraceDialog tenancyId={id} grace={t.gracePeriodDays} /> : null}</span> },
-                  { label: "Deposit agreed", value: t.depositAmountKobo ? <><Money kobo={t.depositAmountKobo} /> · held <Money kobo={balance.depositHeldKobo} /></> : "None" },
+                  { label: "Deposit agreed", value: t.depositAmountKobo ? <><Money kobo={t.depositAmountKobo} />, held <Money kobo={balance.depositHeldKobo} /></> : "None" },
                   { label: "Final short period", value: t.prorateFinalPeriod ? "Prorated by days" : "Charged in full" },
                   { label: "Other charges", value: t.agreedCharges.length ? t.agreedCharges.map((c) => `${c.label}: ${formatKobo(c.amountKobo)} (${c.recurrence === "recurring" ? "each period" : "once"})`).join("; ") : "None" },
                 ]}
@@ -127,8 +127,8 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
                 ))}
               </ul>
               {t.endReason ? <p className="mt-4 text-sm text-ink-600">Ended: {t.endReason}</p> : null}
-              {t.renewedFromId ? <p className="mt-2 text-sm"><Link className="text-emerald-700 hover:underline" href={`/landlord/tenancies/${t.renewedFromId}`}>← Previous tenancy</Link></p> : null}
-              {t.renewedToId ? <p className="mt-2 text-sm"><Link className="text-emerald-700 hover:underline" href={`/landlord/tenancies/${t.renewedToId}`}>Renewal →</Link></p> : null}
+              {t.renewedFromId ? <p className="mt-2 text-sm"><Link className="text-emerald-700 hover:underline" href={`/landlord/tenancies/${t.renewedFromId}`}>Previous tenancy</Link></p> : null}
+              {t.renewedToId ? <p className="mt-2 text-sm"><Link className="text-emerald-700 hover:underline" href={`/landlord/tenancies/${t.renewedToId}`}>Renewal</Link></p> : null}
             </CardBody>
           </Card>
           <div className="space-y-6">
@@ -284,7 +284,7 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
                   <Td className="text-right"><Money kobo={c.amountKobo} /></Td>
                   <Td className="text-xs">
                     {c.allocations.length ? c.allocations.map((a, i) => (
-                      <span key={i} className={`block ${a.status === "reversed" ? "text-ink-400 line-through" : ""}`}>{formatKobo(a.amountKobo)} · {a.method?.replace("_", " ")}{a.reference ? ` · ${a.reference}` : ""}</span>
+                      <span key={i} className={`block ${a.status === "reversed" ? "text-ink-400 line-through" : ""}`}>{formatKobo(a.amountKobo)}, {a.method?.replace("_", " ")}{a.reference ? `, ${a.reference}` : ""}</span>
                     )) : "—"}
                   </Td>
                   <Td className="text-right font-medium"><Money kobo={c.status === "cancelled" ? 0 : c.outstandingKobo} /></Td>

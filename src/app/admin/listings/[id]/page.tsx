@@ -20,6 +20,7 @@ import { adminGetListing } from "@/server/services/listing-admin";
 import { imageUrls } from "@/server/services/listings";
 import { neighbourhoodsByLga } from "@/server/services/locations";
 import { forbiddenUnless } from "../../permission";
+import { BackLink } from "@/components/ui/misc";
 
 export const metadata = { title: "Review listing", robots: { index: false } };
 
@@ -50,7 +51,7 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
     <>
       <PageHeader
         title={l.title}
-        back={<Link href="/admin/listings" className="text-sm font-semibold text-ink-500 hover:text-ink-900">← Listings</Link>}
+        back={<BackLink href="/admin/listings">Listings</BackLink>}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <StatusBadge status={l.status} />
@@ -73,7 +74,7 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
         }
       />
 
-      {l.flags.length ? <Alert tone="warning" title="Flags to investigate" className="mb-6">{l.flags.map((f) => FLAG_LABELS[f] ?? f).join(" · ")}</Alert> : null}
+      {l.flags.length ? <Alert tone="warning" title="Flags to investigate" className="mb-6">{l.flags.map((f) => FLAG_LABELS[f] ?? f).join(", ")}</Alert> : null}
       {["draft", "rejected"].includes(l.status) && !l.checks?.contact?.at ? <Alert tone="info" className="mb-6">To publish this listing yourself, first record a landlord contact check and confirm the price and availability with them. Otherwise the landlord can add photos and submit it.</Alert> : null}
       {l.moderation?.note ? <p className="mb-6 rounded-xl bg-cream-100 px-4 py-3 text-sm text-ink-700"><strong>Last moderation note:</strong> {l.moderation.note}</p> : null}
 
@@ -115,9 +116,9 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
               {landlord ? (
                 <>
                   <p className="font-semibold text-ink-900">{landlord.name}</p>
-                  <p className="text-ink-600">{landlord.email}{landlord.phone ? ` · ${landlord.phone}` : ""}</p>
+                  <p className="text-ink-600">{landlord.email}{landlord.phone ? `, ${landlord.phone}` : ""}</p>
                   <p className="text-xs text-ink-500">
-                    {landlord.identityVerifiedAt ? "ID verified" : "ID not verified"} · email {landlord.emailVerifiedAt ? "confirmed" : "unconfirmed"} · phone {landlord.phoneVerifiedAt ? "confirmed" : "unconfirmed"}
+                    {landlord.identityVerifiedAt ? "ID verified" : "ID not verified"}, email {landlord.emailVerifiedAt ? "confirmed" : "unconfirmed"}, phone {landlord.phoneVerifiedAt ? "confirmed" : "unconfirmed"}
                   </p>
                   {landlord.partner ? <p className="text-xs text-ink-600">Partner: {landlord.partner.company} ({landlord.partner.status})</p> : null}
                   <p className="text-xs text-ink-500">{l.listingType === "authorised_representative" ? `Representative (${l.representative?.relationship ?? "?"})${l.representative?.ownerName ? ` for ${l.representative.ownerName}` : ""}` : "Direct landlord"}</p>
@@ -128,7 +129,7 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
           <Card>
             <CardHeader title="Source" />
             <CardBody className="space-y-1 text-sm text-ink-700">
-              <p>{SOURCE_LABELS[l.source?.channel ?? "landlord"]}{l.source?.enteredBy ? ` · ${names.get(l.source.enteredBy.toString()) ?? ""}` : ""}</p>
+              <p>{SOURCE_LABELS[l.source?.channel ?? "landlord"]}{l.source?.enteredBy ? `, ${names.get(l.source.enteredBy.toString()) ?? ""}` : ""}</p>
               {batch ? <p className="text-xs text-ink-500">File: {batch.fileName} ({new Date(batch.createdAt).toLocaleDateString("en-NG")})</p> : null}
               {l.source?.note ? <p className="text-xs text-ink-600">{l.source.note}</p> : null}
               {l.source?.imageRefs?.length ? <p className="text-xs text-ink-500">Image references from the source: {l.source.imageRefs.join(", ")}</p> : null}
@@ -174,7 +175,7 @@ export default async function AdminListingPage({ params }: { params: Promise<{ i
             <ul className="divide-y divide-cream-200 text-sm">
               {trail.map((t) => (
                 <li key={t.id} className="py-2">
-                  <p><span className="font-mono text-xs text-ink-700">{t.action}</span> · {t.actor} · <span className="text-ink-500">{formatDateTime(t.at)}</span></p>
+                  <p><span className="font-mono text-xs text-ink-700">{t.action}</span>, {t.actor}, <span className="text-ink-500">{formatDateTime(t.at)}</span></p>
                   {t.metadata && Object.keys(t.metadata).length ? <p className="mt-0.5 break-all text-xs text-ink-500">{JSON.stringify(t.metadata)}</p> : null}
                 </li>
               ))}

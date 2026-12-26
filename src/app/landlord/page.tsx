@@ -138,7 +138,7 @@ export default async function LandlordOverview() {
                   <li key={c._id.toString()} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
                       <Link href={`/landlord/tenancies/${c.tenancyId?._id}`} className="block truncate font-medium text-ink-900 hover:underline">{c.tenancyId?.tenantName}</Link>
-                      <p className="text-xs text-ink-500">{c.label} · due {formatDate(c.dueDate)}</p>
+                      <p className="text-xs text-ink-500">{c.label}, due {formatDate(c.dueDate)}</p>
                     </div>
                     <Money kobo={c.amountKobo - c.allocatedKobo} className="font-semibold" />
                   </li>
@@ -161,7 +161,7 @@ export default async function LandlordOverview() {
                   <li key={p._id.toString()} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink-900">{p.tenancyId?.tenantName}</p>
-                      <p className="text-xs text-ink-500">{formatDate(p.paidOn)} · {p.method.replace("_", " ")}{p.purpose === "deposit" ? " · deposit" : ""}</p>
+                      <p className="text-xs text-ink-500">{formatDate(p.paidOn)}, {p.method.replace("_", " ")}{p.purpose === "deposit" ? ", deposit" : ""}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Money kobo={p.amountKobo} className="font-semibold" />

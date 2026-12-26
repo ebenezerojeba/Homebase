@@ -16,7 +16,7 @@ export default async function NewRoomPage() {
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink-900">Offer a room</h1>
+        <h1 className="text-4xl font-bold leading-[1.02] tracking-[-0.02em] text-ink-900 sm:text-5xl">Offer a room</h1>
         <p className="text-sm text-ink-600">Share your home and split the rent. You&apos;ll add photos on the next step; rooms go live once they have at least two.</p>
       </div>
       <RoomShareForm zones={zones.map((z) => ({ id: z._id.toString(), name: z.name }))} institutions={insts.map((i) => ({ id: i._id.toString(), name: i.shortName }))} />

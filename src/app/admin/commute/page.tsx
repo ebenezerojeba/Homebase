@@ -36,13 +36,13 @@ export default async function CommuteAdminPage({ searchParams }: { searchParams:
         <Stat label="Fare rows" value={overview.pairs} />
         <Stat label="Stale (over 90 days)" value={overview.stale} tone={overview.stale ? "warning" : "default"} />
       </div>
-      <p className="mb-6 text-sm text-ink-600">By source: {Object.entries(overview.bySource).map(([k, n]) => `${SOURCE_LABELS[k] ?? k} ${n}`).join(" · ") || "none yet"}</p>
+      <p className="mb-6 text-sm text-ink-600">By source: {Object.entries(overview.bySource).map(([k, n]) => `${SOURCE_LABELS[k] ?? k} ${n}`).join(", ") || "none yet"}</p>
 
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Most-requested routes (30 days)" />
           <CardBody>
-            {overview.topPairs.length ? <ul className="space-y-1 text-sm">{overview.topPairs.map((p) => <li key={p.pair} className="flex justify-between gap-3"><span>{p.pair}</span><span className="tabular text-ink-500">{p.count}{p.missing ? ` · ${p.missing} missing` : ""}</span></li>)}</ul> : <p className="text-sm text-ink-600">No lookups yet.</p>}
+            {overview.topPairs.length ? <ul className="space-y-1 text-sm">{overview.topPairs.map((p) => <li key={p.pair} className="flex justify-between gap-3"><span>{p.pair}</span><span className="tabular text-ink-500">{p.count}{p.missing ? `, ${p.missing} missing` : ""}</span></li>)}</ul> : <p className="text-sm text-ink-600">No lookups yet.</p>}
           </CardBody>
         </Card>
         <Card>
@@ -65,13 +65,13 @@ export default async function CommuteAdminPage({ searchParams }: { searchParams:
           </form>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
+              <thead className="text-left text-xs text-ink-500">
                 <tr><th className="py-2">Route</th><th>Mode</th><th>Fare (₦) min / typ / max</th><th>Minutes</th><th>Peak</th><th>Source</th><th>Verified</th><th><span className="sr-only">Edit</span></th></tr>
               </thead>
               <tbody className="divide-y divide-cream-200">
                 {fares.items.map((r) => (
                   <tr key={r._id.toString()}>
-                    <td className="py-2 pr-3">{r.originZoneId?.name} → {r.destinationZoneId?.name}</td>
+                    <td className="py-2 pr-3">{r.originZoneId?.name} to {r.destinationZoneId?.name}</td>
                     <td>{r.mode.replace("_", " ")}</td>
                     <td className="tabular">{r.fareMinNaira.toLocaleString()} / {r.fareTypicalNaira.toLocaleString()} / {r.fareMaxNaira.toLocaleString()}</td>
                     <td className="tabular">{r.durationMinMinutes}–{r.durationMaxMinutes} ({r.durationTypicalMinutes})</td>

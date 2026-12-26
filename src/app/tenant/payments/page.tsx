@@ -24,7 +24,7 @@ export default async function TenantPaymentsPage({ searchParams }: { searchParam
     <>
       <PageHeader
         title="Rent and payments"
-        description={`${t.propertyId?.name} · ${t.unitId?.unitNumber}`}
+        description={`${t.propertyId?.name}, ${t.unitId?.unitNumber}`}
         actions={t.status === "active" ? <><PayOnline tenancyId={id} charges={open} enabled={online} /><ReportPaymentDialog tenancyId={id} charges={open} /></> : null}
       />
       <TenancySwitcher all={all} currentId={id} base="/tenant/payments" />

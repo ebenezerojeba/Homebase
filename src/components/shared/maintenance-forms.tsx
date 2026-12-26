@@ -47,7 +47,7 @@ export function NewRequestForm({ tenancies, base }: { tenancies: { id: string; l
         </Field>
       </div>
       <Field label="Details" hint="Where is it, when did it start, what have you tried?" error={a.fieldErrors.description} required>{(p) => <Textarea {...p} name="description" rows={5} />}</Field>
-      {tenancyId ? <FileUpload kind="maintenance_photo" tenancyId={tenancyId} accept="image/jpeg,image/png,image/webp" label="Add photos" hint="JPG, PNG or WebP · up to 8 MB each" max={6} onChange={setPhotos} onBusyChange={setUploading} /> : null}
+      {tenancyId ? <FileUpload kind="maintenance_photo" tenancyId={tenancyId} accept="image/jpeg,image/png,image/webp" label="Add photos" hint="JPG, PNG or WebP, up to 8 MB each" max={6} onChange={setPhotos} onBusyChange={setUploading} /> : null}
       <FormError message={a.error} />
       <Button type="submit" loading={a.pending} disabled={uploading}>{uploading ? "Uploading…" : "Submit request"}</Button>
     </form>

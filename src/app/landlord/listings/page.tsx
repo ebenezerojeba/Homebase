@@ -36,7 +36,7 @@ export default async function LandlordListings() {
                     {l.noAgencyFee ? <Badge tone="green">No agency fee</Badge> : null}
                     {l.flags.length && l.status !== "published" ? <Badge tone="amber">Under review</Badge> : null}
                   </div>
-                  <p className="text-sm text-ink-600">{l.address.neighbourhood}, {l.address.city} · {CATEGORY_LABELS[l.category as ListingCategory]} · <span className="tabular">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}/{l.pricing.rentPeriod === "annual" ? "yr" : l.pricing.rentPeriod === "monthly" ? "mo" : "night"}</span></p>
+                  <p className="text-sm text-ink-600">{l.address.neighbourhood}, {l.address.city}, {CATEGORY_LABELS[l.category as ListingCategory]}, <span className="tabular">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}/{l.pricing.rentPeriod === "annual" ? "yr" : l.pricing.rentPeriod === "monthly" ? "mo" : "night"}</span></p>
                   <p className="mt-1 flex flex-wrap gap-4 text-xs text-ink-500">
                     <span className="inline-flex items-center gap-1"><Eye className="size-3.5" aria-hidden /> {l.stats.views} views</span>
                     <span className="inline-flex items-center gap-1"><Heart className="size-3.5" aria-hidden /> {l.stats.saves} saves</span>

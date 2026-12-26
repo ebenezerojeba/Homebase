@@ -38,9 +38,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             return (
               <li key={r._id.toString()} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 text-sm">
-                  <p className="font-semibold text-ink-900">{REPORT_REASON_LABELS[r.reason] ?? r.reason} · <span className="font-normal">{r.targetType.replace("_", " ")}</span> <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
+                  <p className="font-semibold text-ink-900">{REPORT_REASON_LABELS[r.reason] ?? r.reason}, <span className="font-normal">{r.targetType.replace("_", " ")}</span> <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
                   <p className="text-ink-600">
-                    Reported {r.subjectUserId ? <>user <strong>{r.subjectUserId.name}</strong> ({r.subjectUserId.email})</> : "content"} · by {r.reporterId?.name ?? "user"} · {new Date(r.createdAt).toLocaleString("en-NG")}
+                    Reported {r.subjectUserId ? <>user <strong>{r.subjectUserId.name}</strong> ({r.subjectUserId.email})</> : "content"}, by {r.reporterId?.name ?? "user"}, {new Date(r.createdAt).toLocaleString("en-NG")}
                   </p>
                   {href ? <Link href={href} target="_blank" className="font-semibold text-emerald-700 hover:underline">Open reported item</Link> : <p className="text-xs text-ink-500">Target id {r.targetId.toString()}</p>}
                   {r.details ? <p className="mt-1 whitespace-pre-line text-ink-800">“{r.details}”</p> : null}

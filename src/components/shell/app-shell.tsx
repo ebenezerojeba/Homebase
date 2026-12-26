@@ -32,7 +32,6 @@ import {
   Wrench,
   BarChart3,
   User,
-  X,
   MapPin,
   Upload,
 } from "lucide-react";
@@ -42,6 +41,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { APP_NAME } from "@/lib/brand";
 import { Logo } from "@/components/brand/logo";
+import { Dialog } from "@/components/ui/dialog";
 
 const ICONS = {
   overview: LayoutDashboard,
@@ -114,7 +114,7 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
         onClick={onClick}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
+          "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm pointer-coarse:min-h-11 font-semibold transition-colors",
           dark
             ? active
               ? "bg-white text-ink-900"
@@ -130,7 +130,7 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
         />
         <span className="flex-1">{item.label}</span>
         {item.badge ? (
-          <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs font-semibold", active || dark ? "bg-danfo-500 text-ink-900" : "bg-amber-100 text-amber-700")}>{item.badge > 99 ? "99+" : item.badge}</span>
+          <span className={cn("min-w-5 rounded-full px-1.5 text-center text-xs font-semibold", active || dark ? "bg-emerald-500 text-ink-900" : "bg-amber-100 text-amber-700")}>{item.badge > 99 ? "99+" : item.badge}</span>
         ) : null}
       </Link>
     );
@@ -172,9 +172,9 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
           <Link href={root} aria-label={`${APP_NAME} home`}>
             <Logo size="sm" compact />
           </Link>
-          <Link href={nav.find((n) => n.icon === "notifications")?.href ?? root} className="relative grid size-9 place-items-center rounded-xl border border-cream-300 bg-white text-ink-700" aria-label="Notifications">
+          <Link href={nav.find((n) => n.icon === "notifications")?.href ?? root} className="relative -mr-2 grid size-11 place-items-center rounded-xl text-ink-700" aria-label="Notifications">
             <Bell className="size-5" />
-            {nav.find((n) => n.icon === "notifications")?.badge ? <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-rose-700" /> : null}
+            {nav.find((n) => n.icon === "notifications")?.badge ? <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-rose-700" /> : null}
           </Link>
         </header>
         {banner}
@@ -210,25 +210,16 @@ export function AppShell({ nav, root, user, children, banner }: { nav: NavItem[]
       </nav>
 
       {moreOpen ? (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="More navigation">
-          <button className="absolute inset-0 animate-fade-in bg-ink-900/40" onClick={() => setMoreOpen(false)} aria-label="Close menu" />
-          <div className="safe-bottom absolute inset-x-0 bottom-0 max-h-[85dvh] animate-slide-up overflow-y-auto rounded-t-3xl bg-cream-50 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="font-semibold text-ink-900">{user.name}</p>
-              <button onClick={() => setMoreOpen(false)} className="rounded-lg p-1.5 text-ink-500" aria-label="Close">
-                <X className="size-5" />
-              </button>
-            </div>
-            <div className="space-y-0.5">
-              {nav.map((item) => (
-                <NavLink key={item.href} item={item} onClick={() => setMoreOpen(false)} />
-              ))}
-              <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-600 hover:bg-cream-200">
-                <LogOut className="size-[18px] text-sage-500" aria-hidden /> Sign out
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog open onOpenChange={setMoreOpen} title={user.name} description={user.roleLabel}>
+          <nav className="safe-bottom -mx-2 grid grid-cols-2 gap-1" aria-label="All pages">
+            {nav.map((item) => (
+              <NavLink key={item.href} item={item} onClick={() => setMoreOpen(false)} />
+            ))}
+            <button onClick={logout} className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-ink-600 hover:bg-cream-200">
+              <LogOut className="size-[18px] text-sage-500" aria-hidden /> Sign out
+            </button>
+          </nav>
+        </Dialog>
       ) : null}
     </div>
   );

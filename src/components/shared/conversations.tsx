@@ -22,7 +22,7 @@ export function ConversationList({ items, base, activeId, role }: { items: Await
                   <p className={cn("truncate text-sm", c.unread ? "font-semibold text-ink-900" : "font-medium text-ink-800")}>{c.otherPartyName}</p>
                   {c.lastMessageAt ? <span className="shrink-0 text-xs text-ink-400">{formatDateTime(c.lastMessageAt)}</span> : null}
                 </div>
-                <p className="truncate text-xs text-ink-500">{c.context ? `${c.context} · ` : role === "landlord" && c.tenantName ? `${c.tenantName} · ` : ""}{c.lastMessagePreview ?? "No messages yet"}</p>
+                <p className="truncate text-xs text-ink-500">{c.context ? `${c.context}, ` : role === "landlord" && c.tenantName ? `${c.tenantName}, ` : ""}{c.lastMessagePreview ?? "No messages yet"}</p>
               </div>
               {c.unread ? <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-semibold text-white">{c.unread}<span className="sr-only"> unread</span></span> : null}
             </Link>

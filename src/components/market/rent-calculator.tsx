@@ -45,7 +45,7 @@ export function RentCalculator() {
         <Result label="Needed to move in" value={r.initialKobo} hint="Rent + deposit + service charge + one-off costs + moving" big />
         <Result label="Housing cost per year" value={r.annualHousingKobo} hint="Rent + service charge + 12 months of utilities" />
         <Result label="Monthly equivalent" value={r.monthlyEquivalentKobo} hint="Yearly housing cost ÷ 12" />
-        <a href="/tools/true-cost-calculator" className="block rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">Add your commute with the true cost calculator →</a>
+        <a href="/tools/true-cost-calculator" className="block rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100">Add your commute with the true cost calculator</a>
       </div>
     </div>
   );

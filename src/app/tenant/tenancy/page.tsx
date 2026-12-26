@@ -23,7 +23,7 @@ export default async function TenantTenancyPage({ searchParams }: { searchParams
   const [charges, inspections] = await Promise.all([listCharges(actor, id), listInspections(actor, id)]);
   return (
     <>
-      <PageHeader title="My tenancy" description={`${t.propertyId?.name} · ${t.unitId?.unitNumber}`} actions={<StatusBadge status={t.status} />} />
+      <PageHeader title="My tenancy" description={`${t.propertyId?.name}, ${t.unitId?.unitNumber}`} actions={<StatusBadge status={t.status} />} />
       <TenancySwitcher all={all} currentId={id} base="/tenant/tenancy" />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -68,7 +68,7 @@ export default async function TenantTenancyPage({ searchParams }: { searchParams
             <ul className="space-y-2">
               {inspections.map((i) => (
                 <li key={i._id.toString()} className="flex items-center justify-between text-sm">
-                  <Link href={`/tenant/tenancy/inspections/${i._id}`} className="font-medium text-emerald-700 hover:underline">{label(i.type)} · {formatDate(i.inspectedOn)}</Link>
+                  <Link href={`/tenant/tenancy/inspections/${i._id}`} className="font-medium text-emerald-700 hover:underline">{label(i.type)}, {formatDate(i.inspectedOn)}</Link>
                   <StatusBadge status={i.tenantResponse.status === "pending" ? "awaiting_tenant" : i.tenantResponse.status} />
                 </li>
               ))}

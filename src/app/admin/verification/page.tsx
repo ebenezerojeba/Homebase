@@ -25,7 +25,7 @@ export default async function VerificationQueuePage() {
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 text-sm">
                   <p className="font-bold text-ink-900">{TYPE_LABELS[r.type]} <StatusBadge status={r.status} className="ml-1 align-middle" /></p>
-                  <p className="text-ink-600">{r.userId?.name} · {r.userId?.email} · {r.userId?.role} {r.userId?.identityVerifiedAt ? <Badge tone="green">ID verified</Badge> : null}</p>
+                  <p className="text-ink-600">{r.userId?.name}, {r.userId?.email}, {r.userId?.role} {r.userId?.identityVerifiedAt ? <Badge tone="green">ID verified</Badge> : null}</p>
                   {r.listingId ? <p className="text-ink-600">Listing: <Link href={`/homes/${r.listingId._id}`} target="_blank" className="font-semibold text-emerald-700 hover:underline">{r.listingId.title}</Link> — {r.listingId.address.line1 ? `${r.listingId.address.line1}, ` : ""}{r.listingId.address.neighbourhood}, {r.listingId.address.city}</p> : null}
                   {r.exitListingId ? <p className="text-ink-600">ExitConnect listing: <Link href={`/exit-connect/${r.exitListingId._id}`} target="_blank" className="font-semibold text-emerald-700 hover:underline">{r.exitListingId.title}</Link> — {r.exitListingId.address.line1 ? `${r.exitListingId.address.line1}, ` : ""}{r.exitListingId.address.neighbourhood}, {r.exitListingId.address.lga}</p> : null}
                   <p className="text-ink-500">Submitted {new Date(r.createdAt).toLocaleString("en-NG")}</p>

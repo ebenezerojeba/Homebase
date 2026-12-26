@@ -68,7 +68,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <CardHeader title="Dead jobs" description="Scheduled tasks that exhausted retries" />
           <CardBody>
             {o.deadJobs.length ? (
-              <ul className="space-y-2 text-sm">{o.deadJobs.map((j) => <li key={j._id.toString()}><span className="font-mono text-xs">{j.type}</span> · {j.attempts} attempts · {formatDateTime(j.updatedAt)}<span className="block text-xs text-rose-700">{j.lastError}</span></li>)}</ul>
+              <ul className="space-y-2 text-sm">{o.deadJobs.map((j) => <li key={j._id.toString()}><span className="font-mono text-xs">{j.type}</span>, {j.attempts} attempts, {formatDateTime(j.updatedAt)}<span className="block text-xs text-rose-700">{j.lastError}</span></li>)}</ul>
             ) : <p className="text-sm text-ink-500">None.</p>}
           </CardBody>
         </Card>
@@ -76,7 +76,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <CardHeader title="Failed webhooks" description="Provider will retry; investigate repeated failures" />
           <CardBody>
             {o.failedWebhooks.length ? (
-              <ul className="space-y-2 text-sm">{o.failedWebhooks.map((w) => <li key={w._id.toString()}>{w.provider} · {w.eventType} · {w.reference ?? "—"} · {formatDateTime(w.receivedAt)}<span className="block text-xs text-rose-700">{w.lastError}</span></li>)}</ul>
+              <ul className="space-y-2 text-sm">{o.failedWebhooks.map((w) => <li key={w._id.toString()}>{w.provider}, {w.eventType}, {w.reference ?? "—"}, {formatDateTime(w.receivedAt)}<span className="block text-xs text-rose-700">{w.lastError}</span></li>)}</ul>
             ) : <p className="text-sm text-ink-500">None.</p>}
           </CardBody>
         </Card>

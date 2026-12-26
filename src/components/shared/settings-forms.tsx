@@ -146,7 +146,7 @@ export function PrivacyControls({ requests }: { requests: { _id: string; type: s
         <ul className="space-y-2 text-sm">
           {requests.map((r) => (
             <li key={r._id} className="rounded-xl bg-cream-50 px-3 py-2">
-              <span className="font-medium capitalize">{r.type}</span> request · {r.status.replace("_", " ")} · {new Date(r.createdAt).toLocaleDateString("en-NG")}
+              <span className="font-medium capitalize">{r.type}</span> request, {r.status.replace("_", " ")}, {new Date(r.createdAt).toLocaleDateString("en-NG")}
               {r.resolutionNote ? <span className="block text-ink-600">{r.resolutionNote}</span> : null}
             </li>
           ))}

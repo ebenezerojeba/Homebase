@@ -55,7 +55,7 @@ export function TenancyForm({ units, defaultUnitId, today }: { units: { id: stri
       }}
     >
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">Unit and tenant</h2>
+        <h2 className="text-sm font-semibold text-ink-500">Unit and tenant</h2>
         <Field label="Unit" error={fe.unitId} required>
           {(p) => (
             <Select {...p} name="unitId" defaultValue={defaultUnitId ?? units[0]?.id}>
@@ -69,7 +69,7 @@ export function TenancyForm({ units, defaultUnitId, today }: { units: { id: stri
         </div>
       </section>
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">Agreed terms</h2>
+        <h2 className="text-sm font-semibold text-ink-500">Agreed terms</h2>
         <p className="text-sm text-ink-600">Record what you and the tenant agreed. The tenant reviews these before joining, and they can&apos;t be silently changed later.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Start date" error={fe.startDate} required>{(p) => <Input {...p} name="startDate" type="date" defaultValue={today} />}</Field>
@@ -431,7 +431,7 @@ export function UploadAgreement({ tenancyId, replacesAssetId }: { tenancyId: str
       replacesAssetId={replacesAssetId}
       max={1}
       label={replacesAssetId ? "Upload a new version" : "Upload tenancy agreement"}
-      hint="PDF or photo · private to you and the tenant"
+      hint="PDF or photo, private to you and the tenant"
       onChange={(f) => {
         if (f.length) {
           setKey((k) => k + 1);

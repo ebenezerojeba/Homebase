@@ -26,7 +26,7 @@ export default async function PartnerPage() {
               <CardHeader title="Your imports" />
               <CardBody>
                 <ul className="divide-y divide-cream-200 text-sm">
-                  {batches.map((b) => <li key={b._id.toString()} className="py-2"><span className="font-semibold">{b.fileName}</span> · {b.createdCount} created, {b.errorCount} skipped · <span className="text-ink-500">{new Date(b.createdAt).toLocaleString("en-NG")}</span></li>)}
+                  {batches.map((b) => <li key={b._id.toString()} className="py-2"><span className="font-semibold">{b.fileName}</span>, {b.createdCount} created, {b.errorCount} skipped, <span className="text-ink-500">{new Date(b.createdAt).toLocaleString("en-NG")}</span></li>)}
                 </ul>
               </CardBody>
             </Card>

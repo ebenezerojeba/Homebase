@@ -24,7 +24,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   <Td className="whitespace-nowrap text-xs">{formatDateTime(r.at)}</Td>
                   <Td className="text-xs">{r.actorId?.email ?? r.actorRole ?? "system"}</Td>
                   <Td className="font-mono text-xs">{r.action}</Td>
-                  <Td className="text-xs">{r.resourceType}{r.resourceId ? ` · ${r.resourceId.toString().slice(-6)}` : ""}</Td>
+                  <Td className="text-xs">{r.resourceType}{r.resourceId ? `, ${r.resourceId.toString().slice(-6)}` : ""}</Td>
                   <Td className="max-w-xs truncate font-mono text-[11px] text-ink-500">{r.metadata ? JSON.stringify(r.metadata) : ""}</Td>
                 </tr>
               ))}

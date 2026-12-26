@@ -7,7 +7,7 @@ export function InspectionView({ ins }: { ins: IInspection }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold">{label(ins.type)} inspection · {formatDate(ins.inspectedOn)}</span>
+        <span className="font-semibold">{label(ins.type)} inspection, {formatDate(ins.inspectedOn)}</span>
         <StatusBadge status={ins.status} />
         <span className="text-ink-500">Tenant response:</span>
         <StatusBadge status={ins.tenantResponse.status === "pending" ? "awaiting_tenant" : ins.tenantResponse.status} />

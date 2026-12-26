@@ -16,9 +16,10 @@ const variants: Record<Variant, string> = {
   ghost: "text-ink-700 hover:bg-cream-200",
   danger: "bg-rose-700 text-white hover:bg-rose-700/90",
 };
+// Taller where the pointer is a thumb.
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  sm: "h-8 px-3 text-sm pointer-coarse:h-10",
+  md: "h-10 px-4 text-sm pointer-coarse:h-11",
   lg: "h-12 px-5 text-base",
 };
 

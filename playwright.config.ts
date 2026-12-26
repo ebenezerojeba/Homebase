@@ -7,6 +7,9 @@ const DB_PORT = 27077;
 const tmp = path.join(os.tmpdir(), "homebase-e2e");
 export const outbox = path.join(tmp, "outbox.jsonl");
 
+// E2E_REUSE=1 keeps using servers that are already running, to repeat one spec without starting over.
+const reuse = process.env.E2E_REUSE === "1";
+
 /**
  * End-to-end journeys against a PRODUCTION build (`next build` must run first: `npm run build`),
  * an in-memory MongoDB replica set, the mock payment sandbox and a file email outbox.
@@ -27,13 +30,13 @@ export default defineConfig({
       command: "npx tsx scripts/dev-db.ts",
       port: DB_PORT,
       env: { DEV_DB_PORT: String(DB_PORT) },
-      reuseExistingServer: false,
+      reuseExistingServer: reuse,
       timeout: 120_000,
     },
     {
       command: `npx next start -p ${PORT}`,
       url: `http://localhost:${PORT}/api/health`,
-      reuseExistingServer: false,
+      reuseExistingServer: reuse,
       timeout: 120_000,
       env: {
         MONGODB_URI: `mongodb://127.0.0.1:${DB_PORT}/?replicaSet=testset`,

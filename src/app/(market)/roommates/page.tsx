@@ -126,7 +126,7 @@ export default async function RoommatesPage({ searchParams }: { searchParams: Pr
                 <div className="min-w-0">
                   <Link href={`/roommates/${p.id}`} className="text-lg font-bold text-ink-900 hover:text-emerald-700">{p.displayName}</Link>
                   <p className="text-sm text-ink-600">
-                    {[p.occupation === "student" ? "Student" : p.occupation === "professional" ? "Working professional" : p.occupation ? "Other" : null, p.institution].filter(Boolean).join(" · ") || "Details hidden"}
+                    {[p.occupation === "student" ? "Student" : p.occupation === "professional" ? "Working professional" : p.occupation ? "Other" : null, p.institution].filter(Boolean).join(", ") || "Details hidden"}
                   </p>
                 </div>
                 <ScoreRing score={match.score} />

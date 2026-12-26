@@ -8,6 +8,15 @@ export function Money({ kobo, className, signed }: { kobo: number; className?: s
   return <span className={cn("tabular", className)}>{signed && kobo > 0 ? "+" : ""}{formatKobo(kobo)}</span>;
 }
 
+/** The way back to a parent page. One look and one tap size everywhere. */
+export function BackLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <Link href={href} className={cn("-ml-1 inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-ink-600 underline-offset-4 hover:text-ink-900 hover:underline", className)}>
+      <ChevronLeft className="size-4" aria-hidden /> {children}
+    </Link>
+  );
+}
+
 /** Server-rendered pagination using query strings. */
 export function Pagination({ page, pageSize, total, hrefFor }: { page: number; pageSize: number; total: number; hrefFor: (page: number) => string }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -15,7 +24,7 @@ export function Pagination({ page, pageSize, total, hrefFor }: { page: number; p
   return (
     <nav className="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
       <p className="text-ink-500">
-        Page {page} of {pages} · {total} total
+        Page {page} of {pages}, {total} total
       </p>
       <div className="flex gap-2">
         {page > 1 ? (

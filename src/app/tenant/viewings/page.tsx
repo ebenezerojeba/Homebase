@@ -27,7 +27,7 @@ export default async function SeekerViewings() {
               <li key={b._id.toString()} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-semibold text-ink-900">{when(b.startsAt)} <StatusBadge status={b.status} className="ml-1 align-middle" /></p>
-                  <p className="text-sm text-ink-600"><Link href={`/homes/${b.listingId?._id}`} className="hover:underline">{b.listingId?.title ?? "Listing"}</Link> · {b.listingId?.address?.neighbourhood}</p>
+                  <p className="text-sm text-ink-600"><Link href={`/homes/${b.listingId?._id}`} className="hover:underline">{b.listingId?.title ?? "Listing"}</Link>, {b.listingId?.address?.neighbourhood}</p>
                   {b.reason ? <p className="mt-1 text-sm text-ink-700">{b.reason}</p> : null}
                 </div>
                 <BookingActions id={b._id.toString()} status={b.status} isLandlord={false} past={new Date(b.startsAt) < now} />

@@ -15,6 +15,7 @@ import { CommuteZone } from "@/server/models";
 import { getMyListing, imageUrls } from "@/server/services/listings";
 import { neighbourhoodsByLga } from "@/server/services/locations";
 import { landlordSlots } from "@/server/services/viewings";
+import { BackLink } from "@/components/ui/misc";
 
 export const metadata = { title: "Manage listing" };
 
@@ -48,7 +49,7 @@ export default async function ManageListing({ params }: { params: Promise<{ id: 
       <PageHeader
         title={l.title}
         description={<span className="inline-flex flex-wrap items-center gap-2">{l.status === "rejected" ? <Badge tone="red">Changes needed</Badge> : <StatusBadge status={l.status} />} <Badge tone={l.verification === "unverified" || l.verification === "pending" ? "neutral" : "green"}>{v.label}</Badge></span>}
-        back={<Link href="/landlord/listings" className="text-sm font-semibold text-ink-500 hover:text-ink-900">← Listings</Link>}
+        back={<BackLink href="/landlord/listings">Listings</BackLink>}
         actions={
           <>
             {["published", "paused", "let", "pending_review", "expired"].includes(l.status) ? <Link href={`/homes/${id}`} className={buttonClass("outline")}>View public page</Link> : null}

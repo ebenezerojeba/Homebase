@@ -23,8 +23,8 @@ export default async function PartnersPage() {
                 <li key={u._id.toString()} className="flex flex-col gap-3 py-3 lg:flex-row lg:items-start lg:justify-between">
                   <div className="text-sm">
                     <p className="font-bold text-ink-900">{u.partner!.company} <StatusBadge status={u.partner!.status} className="ml-1 align-middle" /></p>
-                    <p className="text-ink-600">{PARTNER_KIND_LABELS[u.partner!.kind]}{u.partner!.registrationNumber ? ` · RC ${u.partner!.registrationNumber}` : ""}</p>
-                    <p className="text-ink-500">{u.name} · {u.email}{u.phone ? ` · ${u.phone}` : ""} · {u.identityVerifiedAt ? "ID verified" : "ID not verified"}</p>
+                    <p className="text-ink-600">{PARTNER_KIND_LABELS[u.partner!.kind]}{u.partner!.registrationNumber ? `, RC ${u.partner!.registrationNumber}` : ""}</p>
+                    <p className="text-ink-500">{u.name}, {u.email}{u.phone ? `, ${u.phone}` : ""}, {u.identityVerifiedAt ? "ID verified" : "ID not verified"}</p>
                     {u.partner!.note ? <p className="mt-1 text-xs text-ink-600">{u.partner!.note}</p> : null}
                     {u.partner!.decisionNote ? <p className="mt-1 text-xs text-ink-500">Decision note: {u.partner!.decisionNote}</p> : null}
                   </div>

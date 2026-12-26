@@ -27,8 +27,8 @@ export default async function ModerationPage() {
                 <li key={l._id.toString()} className="flex flex-col gap-3 py-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0 text-sm">
                     <Link href={`/homes/${l._id}`} target="_blank" className="font-bold text-ink-900 hover:underline">{l.title}</Link>
-                    <p className="text-ink-600">{l.address.neighbourhood}, {l.address.city} · <span className="tabular">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}/{l.pricing.rentPeriod}</span> · {l.imageAssetIds.length} photos · {l.listingType === "authorised_representative" ? "Representative" : "Direct landlord"}</p>
-                    <p className="text-ink-500">{l.landlordId?.name} ({l.landlordId?.email}) · joined {l.landlordId?.createdAt ? new Date(l.landlordId.createdAt).toLocaleDateString("en-NG") : "?"} {l.landlordId?.identityVerifiedAt ? <Badge tone="green">ID verified</Badge> : <Badge>ID not verified</Badge>}</p>
+                    <p className="text-ink-600">{l.address.neighbourhood}, {l.address.city}, <span className="tabular">{formatKobo(l.pricing.rentKobo).replace(/\.00$/, "")}/{l.pricing.rentPeriod}</span>, {l.imageAssetIds.length} photos, {l.listingType === "authorised_representative" ? "Representative" : "Direct landlord"}</p>
+                    <p className="text-ink-500">{l.landlordId?.name} ({l.landlordId?.email}), joined {l.landlordId?.createdAt ? new Date(l.landlordId.createdAt).toLocaleDateString("en-NG") : "?"} {l.landlordId?.identityVerifiedAt ? <Badge tone="green">ID verified</Badge> : <Badge>ID not verified</Badge>}</p>
                     {l.flags.map((f) => <Badge key={f} tone="amber" className="mr-1 mt-1">{FLAG_LABELS[f] ?? f}</Badge>)}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
@@ -73,7 +73,7 @@ export default async function ModerationPage() {
             <ul className="divide-y divide-cream-200">
               {suspicious.map(({ user, signals }) => (
                 <li key={user._id.toString()} className="py-3 text-sm">
-                  <p className="font-semibold text-ink-900">{user.name} <span className="font-normal text-ink-500">· {user.email} · {user.role}</span> <StatusBadge status={user.status} /></p>
+                  <p className="font-semibold text-ink-900">{user.name} <span className="font-normal text-ink-600">{user.email}, {user.role}</span> <StatusBadge status={user.status} /></p>
                   <ul className="mt-1 list-disc pl-5 text-ink-700">{signals.map((s) => <li key={s}>{s}</li>)}</ul>
                 </li>
               ))}

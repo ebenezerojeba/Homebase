@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/misc";
 import type { Actor } from "@/server/auth/actor";
 import { listConversations } from "@/server/services/messaging";
 import { Chat } from "./chat";
@@ -23,7 +23,7 @@ export async function MessagesPage({ actor, conversationId }: { actor: Actor; co
         </div>
         {active ? (
           <div>
-            <Link href={base} className="mb-2 inline-block text-sm text-emerald-700 hover:underline lg:hidden">← All conversations</Link>
+            <BackLink href={base} className="mb-2 lg:hidden">All conversations</BackLink>
             {active.kind !== "tenancy" ? (
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-cream-300">
                 <span className="text-ink-600">{active.context}</span>
@@ -35,7 +35,7 @@ export async function MessagesPage({ actor, conversationId }: { actor: Actor; co
                 ) : null}
               </div>
             ) : null}
-            <Chat conversationId={active._id} otherName={role === "landlord" && active.tenantName ? `${active.otherPartyName} · ${active.tenantName}` : active.otherPartyName} />
+            <Chat conversationId={active._id} otherName={role === "landlord" && active.tenantName ? `${active.otherPartyName}, ${active.tenantName}` : active.otherPartyName} />
           </div>
         ) : items.length ? (
           <div className="hidden place-items-center rounded-card border border-dashed border-cream-300 text-sm text-ink-500 lg:grid">Choose a conversation</div>

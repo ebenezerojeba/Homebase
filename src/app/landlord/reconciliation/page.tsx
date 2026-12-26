@@ -45,7 +45,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
                       </p>
                       <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm text-ink-700 sm:grid-cols-2">
                         <div><dt className="inline text-ink-500">Paid on: </dt><dd className="inline">{formatDate(c.paidOn)}</dd></div>
-                        <div><dt className="inline text-ink-500">Method: </dt><dd className="inline capitalize">{c.method.replace("_", " ")}{c.bankName ? ` · ${c.bankName}` : ""}</dd></div>
+                        <div><dt className="inline text-ink-500">Method: </dt><dd className="inline capitalize">{c.method.replace("_", " ")}{c.bankName ? `, ${c.bankName}` : ""}</dd></div>
                         <div><dt className="inline text-ink-500">Reference: </dt><dd className="inline font-mono text-xs">{c.externalReference}</dd></div>
                         <div><dt className="inline text-ink-500">Submitted: </dt><dd className="inline">{formatDateTime(c.submittedAt)}</dd></div>
                       </dl>
@@ -87,8 +87,8 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
                 {w.awaitingProvider.map((p) => (
                   <li key={p._id.toString()} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <div>
-                      <p className="font-medium">{p.tenancyId?.tenantName} · <Money kobo={p.amountKobo} /></p>
-                      <p className="text-xs text-ink-500">Started {formatDateTime(p.createdAt)} · <StatusBadge status={p.status} /></p>
+                      <p className="font-medium">{p.tenancyId?.tenantName}, <Money kobo={p.amountKobo} /></p>
+                      <p className="text-xs text-ink-500">Started {formatDateTime(p.createdAt)}, <StatusBadge status={p.status} /></p>
                     </div>
                     <CheckProviderButton paymentId={p._id.toString()} />
                   </li>
@@ -107,7 +107,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
                 {w.problem.map((p) => (
                   <li key={p._id.toString()} className="px-5 py-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{p.tenancyId?.tenantName} · <Money kobo={p.amountKobo} /></span>
+                      <span className="font-medium">{p.tenancyId?.tenantName}, <Money kobo={p.amountKobo} /></span>
                       <StatusBadge status={p.status} />
                     </div>
                     {p.flags.map((f) => <p key={f} className="mt-1 text-xs text-rose-700">{FLAG_TEXT[f] ?? f}</p>)}
