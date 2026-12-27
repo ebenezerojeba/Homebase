@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { formatKobo, parseNairaToKobo } from "@/lib/money";
 
 const control =
-  "block w-full rounded-xl border border-cream-300 bg-white px-3.5 text-sm text-ink-900 shadow-xs placeholder:text-ink-400 transition-colors focus:border-emerald-600 focus:outline-none focus:ring-3 focus:ring-emerald-600/15 disabled:bg-cream-100 disabled:text-ink-500 aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-rose-700/10";
+  "block w-full rounded-xl border border-cream-300 bg-white px-3.5 text-sm text-ink-900 shadow-xs placeholder:text-ink-500 transition-colors focus:border-emerald-600 focus:outline-none focus:ring-3 focus:ring-emerald-600/15 disabled:bg-cream-100 disabled:text-ink-500 aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-rose-700/10";
 
 export interface FieldProps {
   label: string;

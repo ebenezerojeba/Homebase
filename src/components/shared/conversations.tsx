@@ -20,7 +20,7 @@ export function ConversationList({ items, base, activeId, role }: { items: Await
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className={cn("truncate text-sm", c.unread ? "font-semibold text-ink-900" : "font-medium text-ink-800")}>{c.otherPartyName}</p>
-                  {c.lastMessageAt ? <span className="shrink-0 text-xs text-ink-400">{formatDateTime(c.lastMessageAt)}</span> : null}
+                  {c.lastMessageAt ? <span className="shrink-0 text-xs text-ink-500">{formatDateTime(c.lastMessageAt)}</span> : null}
                 </div>
                 <p className="truncate text-xs text-ink-500">{c.context ? `${c.context}, ` : role === "landlord" && c.tenantName ? `${c.tenantName}, ` : ""}{c.lastMessagePreview ?? "No messages yet"}</p>
               </div>

@@ -39,7 +39,7 @@
   --color-ink-700: #263d5a;
   --color-ink-600: #475a72;
   /* 500: the lightest navy for text; readable (4.5:1) on every light background */
-  --color-ink-500: #5a6b80;
+  --color-ink-500: #57687d;
   --color-ink-400: #95a1b1;
   --color-ink-300: #c4ccd6;
 
@@ -47,7 +47,7 @@
   --color-emerald-900: #073f35;
   --color-emerald-800: #0a5b4c;
   /* 700: accessible teal for text, links and icons on light backgrounds (≥ 4.5:1) */
-  --color-emerald-700: #0d7a66;
+  --color-emerald-700: #0c7260;
   /* 600: Keystone Teal (brand) */
   --color-emerald-600: #12a58b;
   /* 500: bright teal for dark backgrounds */
@@ -55,7 +55,7 @@
   --color-emerald-100: #cfeee6;
   --color-emerald-50: #e8f6f2;
 
-  --color-sage-600: #4f736b;
+  --color-sage-600: #4a6d65;
   --color-sage-500: #6f948b;
   --color-sage-300: #a8c6bf;
   --color-sage-200: #cfe0db;
@@ -175,15 +175,16 @@
 .fit-pop[data-on="true"] { opacity: 1; }
 
 /* The handover: a sticky scene in a tall track. Without motion it is an ordinary block. */
+.ho { padding-top: 2.5rem; }
 .ho-step { padding-block: 0.7rem; }
 .ho-rail, .ho-end { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .ho { height: 420vh; }
+  .ho { height: 420vh; padding-top: 0; }
   .ho-stage { position: sticky; top: 4rem; display: flex; min-height: calc(100dvh - 4rem); flex-direction: column; justify-content: center; padding-block: 1.5rem; }
   .ho-rail { display: block; }
   .ho-end { display: inline; }
   .ho-step { transition: opacity 260ms; }
-  .ho-step[data-state="past"], .ho-step[data-state="next"] { opacity: 0.6; }
+  .ho-step[data-state="past"], .ho-step[data-state="next"] { opacity: 0.68; }
   @media (max-width: 1023px) {
     .ho { height: 360vh; }
     .ho-steps { display: grid; }

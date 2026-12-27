@@ -95,7 +95,7 @@ export function TenancyForm({ units, defaultUnitId, today }: { units: { id: stri
                 <option value="recurring">Each period</option>
                 <option value="once">Once</option>
               </Select>
-              <button type="button" className="rounded-lg p-2 text-ink-400 hover:text-rose-700" aria-label="Remove charge" onClick={() => setCharges(charges.filter((_, j) => j !== i))}>
+              <button type="button" className="rounded-lg p-2 text-ink-500 hover:text-rose-700" aria-label="Remove charge" onClick={() => setCharges(charges.filter((_, j) => j !== i))}>
                 <Trash2 className="size-4" />
               </button>
             </div>

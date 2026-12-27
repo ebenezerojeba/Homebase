@@ -136,6 +136,15 @@ Upcoming vacancies and room replacements listed by outgoing tenants, with landlo
 - **Motion** (`src/lib/motion.ts`, `src/components/motion/provider.tsx`): interface motion uses `m.*` from `motion/react-m` inside a strict `LazyMotion`, so the full `motion` component can't be imported by accident. GSAP is used only by the homepage hero, inside `gsap.matchMedia()` and reverted on unmount. With reduced motion on, nothing moves and all content is visible.
 - **Imagery**: homes are shown only with photos their owners uploaded. The drawn building on the homepage and sign-in pages is decoration and never stands in for a listing.
 
+**Homepage interactions** (`src/components/home`). Each one explains the service and works by keyboard; reduced motion keeps the content and drops the movement.
+
+- `hero-scene.tsx`: the building answers the search form beside it (home size, "Free soon" van, open door). Windows can be tapped.
+- `take-out-middle.tsx`: rent and agent's fee sliders, and what you keep without the agent.
+- `handover.tsx`: one flat changes hands as you scroll. CSS sticky, scrubbed by GSAP.
+- `flatmate-fit.tsx`: scores your habits with the same `matchRoommates` used for real matches.
+
+**Quality gate.** `tests/e2e/zzz-every-page.spec.ts` opens every page each kind of user can reach, on a desktop and a phone, and fails on console errors, dead links, sideways scrolling, layout shift and WCAG 2.2 AA problems. Set `E2E_REUSE=1` to run a spec against servers that are already up.
+
 ## Known limitations
 
 - **No automatic bank-transfer verification.** No bank data source is connected; transfers are confirmed by the landlord. Matching suggestions are prompts, not verification.

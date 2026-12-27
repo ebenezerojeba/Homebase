@@ -35,7 +35,7 @@ export function NearbyPlaces({ listingId }: { listingId: string }) {
             <ul className="mt-1 space-y-1 text-sm">
               {items.map((p) => (
                 <li key={`${p.name}-${p.distanceM}`} className="flex items-center justify-between gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-800"><MapPin className="size-3.5 shrink-0 text-ink-400" aria-hidden /><span className="truncate">{p.name}</span></span>
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-800"><MapPin className="size-3.5 shrink-0 text-ink-500" aria-hidden /><span className="truncate">{p.name}</span></span>
                   <span className="tabular shrink-0 text-ink-500">{formatDistance(p.distanceM)}</span>
                 </li>
               ))}
@@ -43,7 +43,7 @@ export function NearbyPlaces({ listingId }: { listingId: string }) {
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-ink-400">Source: © OpenStreetMap contributors. Straight-line distances from the approximate location.</p>
+      <p className="text-[11px] text-ink-500">Source: © OpenStreetMap contributors. Straight-line distances from the approximate location.</p>
     </div>
   );
 }

@@ -132,7 +132,7 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
         ) : live ? (
           <span className="flex items-center gap-1.5 text-xs text-emerald-700"><span className="size-2 rounded-full bg-emerald-600" aria-hidden /> Live</span>
         ) : (
-          <span className="text-xs text-ink-400">Connecting…</span>
+          <span className="text-xs text-ink-500">Connecting…</span>
         )}
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto bg-cream-50 px-4 py-4" role="log" aria-live="polite" aria-label="Messages">
@@ -166,7 +166,7 @@ export function Chat({ conversationId, otherName }: { conversationId: string; ot
                       <FileText className="size-3.5" aria-hidden /> Attachment
                     </a>
                   ))}
-                  <p className={cn("mt-1 text-[11px]", m.mine ? "text-emerald-100" : "text-ink-400")}>
+                  <p className={cn("mt-1 text-[11px]", m.mine ? "text-emerald-100" : "text-ink-500")}>
                     {m.pending ? "Sending…" : m.failed ? (
                       <button className="font-semibold text-amber-100 underline" onClick={() => void send(m.body, m.attachmentAssetIds, m._id)}>Not sent — tap to retry</button>
                     ) : (

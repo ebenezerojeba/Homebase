@@ -17,12 +17,12 @@ export async function MessagesPage({ actor, conversationId }: { actor: Actor; co
   return (
     <>
       <PageHeader title="Messages" description="Private conversations. Phone numbers are never shared." />
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <div className={active ? "hidden lg:block" : undefined}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className={active ? "hidden min-w-0 lg:block" : "min-w-0"}>
           <ConversationList items={items} base={base} activeId={conversationId} role={role} />
         </div>
         {active ? (
-          <div>
+          <div className="min-w-0">
             <BackLink href={base} className="mb-2 lg:hidden">All conversations</BackLink>
             {active.kind !== "tenancy" ? (
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-cream-300">

@@ -6,7 +6,7 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 const port = Number(process.env.DEV_DB_PORT ?? 27077);
-const rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" }, instanceOpts: [{ port }] });
+const rs = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" }, instanceOpts: [{ port, launchTimeout: 100_000 }] });
 console.log(`MONGODB_URI=${rs.getUri()}`);
 const stop = async () => {
   await rs.stop();

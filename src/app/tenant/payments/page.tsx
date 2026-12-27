@@ -1,5 +1,5 @@
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Alert } from "@/components/ui/feedback";
 import { BalanceCards, PaymentsTable } from "@/components/shared/ledger";
 import { PayOnline, ReportPaymentDialog } from "@/components/tenant/payment-forms";
 import { TenancySwitcher } from "@/components/tenant/tenancy-switcher";
@@ -8,6 +8,7 @@ import { resolveTenantTenancy } from "@/lib/tenant-context";
 import { requirePageActor } from "@/server/auth/current";
 import { onlinePaymentsEnabled } from "@/server/providers/payments";
 import { computeBalance, listCharges } from "@/server/services/ledger";
+import { NoTenancy } from "@/components/tenant/no-tenancy";
 import { listPayments } from "@/server/services/payments";
 
 export const metadata = { title: "Rent and payments" };
@@ -15,7 +16,7 @@ export const metadata = { title: "Rent and payments" };
 export default async function TenantPaymentsPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const actor = await requirePageActor("tenant");
   const { tenancy: t, all } = await resolveTenantTenancy(actor, (await searchParams).t);
-  if (!t) return <EmptyState title="No tenancy yet" description="Accept your landlord's invitation to pay rent here." />;
+  if (!t) return <NoTenancy title="Rent and payments" description="You'll pay rent and see every payment here." />;
   const id = t._id.toString();
   const [balance, charges, payments] = await Promise.all([computeBalance(id), listCharges(actor, id), listPayments(actor, { tenancyId: id, page: 1, pageSize: 100 })]);
   const open = charges.filter((c) => c.status === "open" || c.status === "partially_paid").map((c) => ({ id: c._id.toString(), label: `${c.label} due ${formatDate(c.dueDate)}`, dueKobo: c.amountKobo - c.allocatedKobo }));

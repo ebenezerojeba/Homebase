@@ -35,14 +35,14 @@ export default async function StatementPage({ params, searchParams }: { params: 
         <span className="flex-1" />
         <PrintButton />
       </form>
-      <article className="print-card rounded-3xl border border-cream-300 bg-white p-6 sm:p-10">
+      <article className="print-card rounded-3xl border border-cream-300 bg-white p-4 sm:p-10">
         <header className="border-b border-cream-200 pb-5">
           <Logo size="sm" />
-          <h1 className="mt-1 text-2xl font-semibold">Tenancy statement</h1>
+          <h1 className="mt-1 text-3xl font-bold tracking-[-0.015em]">Tenancy statement</h1>
           <p className="mt-2 text-sm text-ink-700">{s.tenancy.tenantName}, {property?.name}, {unit?.unitNumber}</p>
           <p className="text-sm text-ink-500">{formatDate(from, "long")} – {formatDate(to, "long")}, generated {formatDateTime(new Date())} WAT</p>
         </header>
-        <table className="mt-6 w-full text-sm">
+        <div className="mt-6 overflow-x-auto print:overflow-visible" tabIndex={0} role="group" aria-label="Table, scrolls sideways on small screens"><table className="w-full min-w-[36rem] text-sm print:min-w-0">
           <thead>
             <tr className="border-b border-cream-200 text-left text-xs text-ink-500">
               <th className="py-2 font-medium">Date</th><th className="py-2 font-medium">Description</th><th className="py-2 text-right font-medium">Charges</th><th className="py-2 text-right font-medium">Payments / credits</th><th className="py-2 text-right font-medium">Balance</th>
@@ -63,7 +63,7 @@ export default async function StatementPage({ params, searchParams }: { params: 
           <tfoot>
             <tr><td colSpan={4} className="pt-4 font-semibold">Closing balance {s.closingBalanceKobo < 0 ? "(in credit)" : ""}</td><td className="tabular pt-4 text-right text-lg font-semibold">{formatKobo(s.closingBalanceKobo)}</td></tr>
           </tfoot>
-        </table>
+        </table></div>
         {s.pendingClaims.length ? (
           <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-700">
             <p className="font-semibold">Reported payments awaiting landlord confirmation (not included above)</p>

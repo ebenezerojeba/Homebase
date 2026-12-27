@@ -218,11 +218,11 @@ export default async function ExitListingPage({ params }: { params: Promise<{ id
 }
 
 function Bullets({ title, items }: { title: string; items: readonly string[] }) {
-  return <div className="mt-5"><h3 className="font-bold text-ink-900">{title}</h3><ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink-700 marker:text-ink-400">{items.map((x) => <li key={x}>{x}</li>)}</ul></div>;
+  return <div className="mt-5"><h3 className="font-bold text-ink-900">{title}</h3><ul className="mt-1.5 list-disc space-y-1 pl-5 text-ink-700 marker:text-ink-500">{items.map((x) => <li key={x}>{x}</li>)}</ul></div>;
 }
 
 function CheckRow({ ok, yes, no }: { ok: boolean; yes: string; no: string }) {
-  return <li className="flex gap-2.5 py-2.5">{ok ? <Check className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-400" aria-hidden />}<span className={ok ? "font-semibold text-ink-900" : "text-ink-600"}>{ok ? yes : no}</span></li>;
+  return <li className="flex gap-2.5 py-2.5">{ok ? <Check className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-ink-500" aria-hidden />}<span className={ok ? "font-semibold text-ink-900" : "text-ink-600"}>{ok ? yes : no}</span></li>;
 }
 
 /** Listed, today, and free: where this home is on the way to being empty. */

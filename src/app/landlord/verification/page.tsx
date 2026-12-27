@@ -23,7 +23,7 @@ export default async function LandlordVerification() {
           ["Identity", v.identity],
         ].map(([l, ok]) => (
           <div key={String(l)} className="flex items-center gap-3 rounded-2xl border border-cream-300 bg-white p-4">
-            {ok ? <BadgeCheck className="size-5 text-emerald-700" aria-hidden /> : <CircleDashed className="size-5 text-ink-400" aria-hidden />}
+            {ok ? <BadgeCheck className="size-5 text-emerald-700" aria-hidden /> : <CircleDashed className="size-5 text-ink-500" aria-hidden />}
             <div>
               <p className="font-semibold text-ink-900">{l}</p>
               <p className="text-xs text-ink-500">{ok ? "Verified" : l === "Identity" && v.identityPending ? "Under review" : "Not verified"}</p>

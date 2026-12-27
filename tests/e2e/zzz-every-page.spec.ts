@@ -27,7 +27,7 @@ const PEOPLE: Who[] = [
   { key: "exit-landlord", name: "Bisi Lawal", start: ["/landlord/exit-connect", "/landlord/listings"] },
   { key: "new-renter", fresh: "tenant", start: ["/tenant", "/tenant/exit-connect/new", "/rooms/new", "/roommates/profile", "/tenant/commute", "/tenant/rooms", "/tenant/roommates"] },
   { key: "new-landlord", fresh: "landlord", start: ["/landlord", "/landlord/partner"] },
-  { key: "admin", fresh: "admin", start: ["/admin", "/admin/audit", "/admin/commute", "/admin/data-requests", "/admin/partners", "/admin/listings/import", "/admin/listings/new"] },
+  { key: "admin", fresh: "admin", start: ["/admin", "/admin/audit"] },
 ];
 
 /** One visit per kind of page: ids and tokens are the only difference between two listings. */
@@ -35,6 +35,9 @@ const kind = (href: string) => {
   const u = new URL(href, ORIGIN);
   return u.pathname.replace(/[a-f0-9]{24}/g, ":id").replace(/(approve|invite)\/[^/]+/, "$1/:token") + (u.searchParams.get("view") ? `?view=${u.searchParams.get("view")}` : "");
 };
+
+/** Public pages that are the same for everyone are opened once, as a visitor. Their links are still checked for everyone. */
+const SAME_FOR_ALL = /^\/(homes|exit-connect|rooms|roommates|student|list|safety|compare|privacy|terms|tools\/.*)(\?.*)?$/;
 
 async function signIn(page: Page, email: string) {
   await page.goto("/login");
@@ -65,7 +68,7 @@ for (const who of PEOPLE) {
     if (who.fresh) {
       email = `${who.key}@example.test`;
       const now = new Date();
-      await db.collection("users").updateOne({ email }, { $setOnInsert: { name: `Test ${who.key}`, email, role: who.fresh, emailVerifiedAt: now, status: "active", emailOptOut: [], failedLoginCount: 0, createdAt: now, updatedAt: now, passwordHash: await bcrypt.hash(PASSWORD, 10) } }, { upsert: true });
+      await db.collection("users").updateOne({ email }, { $set: { name: `Test ${who.key}`, email, role: who.fresh, ...(who.fresh === "admin" ? { adminPermissions: ["moderation", "analytics", "verification", "commute_data"] } : {}), emailVerifiedAt: now, status: "active", emailOptOut: [], failedLoginCount: 0, createdAt: now, updatedAt: now, passwordHash: await bcrypt.hash(PASSWORD, 10) } }, { upsert: true });
     } else if (who.name) {
       const u = await db.collection("users").findOneAndUpdate({ name: who.name }, { $set: { passwordHash: await bcrypt.hash(PASSWORD, 10) } }, { sort: { createdAt: -1 } });
       test.skip(!u, "The journey that creates this person has not run");
@@ -77,6 +80,7 @@ for (const who of PEOPLE) {
     const problems: string[] = [];
     const visited: string[] = [];
     const links = new Map<string, string>();
+    const badImages = new Set<string>();
     const queue = [...who.start];
     const seen = new Set(queue.map(kind));
 
@@ -89,6 +93,8 @@ for (const who of PEOPLE) {
         const from = m.location().url;
         if (m.type() === "error" && !(from && !from.startsWith(ORIGIN)) && !(at === "/no-such-page" && /404/.test(m.text()))) problems.push(`${view} ${at}: console: ${m.text().slice(0, 240)} ${from}`);
       });
+      // The fixtures use tiny stand-in files, so ask whether each image arrived, not whether it can be drawn.
+      page.on("response", (r) => { if (r.request().resourceType() === "image" && r.url().startsWith(ORIGIN) && r.status() >= 400) badImages.add(r.url()); });
       if (email) await signIn(page, email);
       for (const url of phone ? visited : queue) {
         at = url;
@@ -102,14 +108,15 @@ for (const who of PEOPLE) {
           cls: (window as unknown as { __cls: number }).__cls,
           h1: [...document.querySelectorAll("h1")].filter((h) => h.getClientRects().length).length,
           title: document.title,
-          images: [...document.images].filter((i) => i.src.startsWith(location.origin) && i.complete && !i.naturalWidth).map((i) => i.src),
+          
           links: [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].map((a) => a.href),
         }));
         if (facts.over > 1) problems.push(`${view} ${url}: scrolls sideways by ${facts.over}px`);
         if (facts.cls > 0.1) problems.push(`${view} ${url}: content jumps while loading (${facts.cls.toFixed(3)})`);
         if (facts.h1 !== 1) problems.push(`${view} ${url}: ${facts.h1} page headings`);
         if (!facts.title) problems.push(`${view} ${url}: no title`);
-        facts.images.forEach((s) => problems.push(`${view} ${url}: image missing ${s}`));
+        badImages.forEach((s) => problems.push(`${view} ${url}: image missing ${s}`));
+        badImages.clear();
         await page.evaluate(AXE);
         const axe = await page.evaluate(() => (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; impact: string; nodes: { target: string[]; failureSummary: string }[] }[] }> } }).axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }));
         for (const v of axe.violations) for (const n of v.nodes.slice(0, 4)) problems.push(`${view} ${url}: axe ${v.impact} ${v.id}: ${n.target.join(" ").slice(0, 160)} | ${n.failureSummary.split("\n")[1]?.trim().slice(0, 170)}`);
@@ -118,19 +125,19 @@ for (const who of PEOPLE) {
         for (const href of facts.links) {
           const u = new URL(href);
           if (u.origin !== ORIGIN) continue;
-          if (!links.has(u.pathname)) links.set(u.pathname, `${u.pathname}${u.search} (on ${url})`);
+          if (!links.has(u.pathname + u.search)) links.set(u.pathname + u.search, url);
           const k = kind(href);
-          if (seen.has(k) || u.pathname.startsWith("/api/")) continue;
+          if (seen.has(k) || u.pathname.startsWith("/api/") || (email && SAME_FOR_ALL.test(k))) continue;
           seen.add(k);
           queue.push(u.pathname + u.search);
         }
       }
       if (!phone) {
         // Links whose kind of page was opened above still have to resolve themselves.
-        const rest = [...links].filter(([p]) => !visited.some((v) => new URL(v, ORIGIN).pathname === p));
+        const rest = [...links].filter(([p]) => !visited.includes(p));
         for (const [p, where] of rest) {
           const r = await page.request.get(p, { maxRedirects: 3 });
-          if (r.status() >= 400) problems.push(`dead link ${r.status()}: ${where}`);
+          if (r.status() >= 400) problems.push(`dead link ${r.status()}: ${p} (on ${where})`);
         }
       }
       await page.context().close();

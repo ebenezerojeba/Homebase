@@ -65,7 +65,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
   const verified = BADGE_LEVELS.includes(l.verification);
   const confirmed = confirmationAge(l.lastConfirmedAt);
   const isCommercial = l.category === "commercial";
-  const notStated = <span className="text-ink-400">Not stated</span>;
+  const notStated = <span className="text-ink-500">Not stated</span>;
   const mapUrl = l.point
     ? `https://www.openstreetmap.org/export/embed.html?bbox=${l.point.lng - 0.01},${l.point.lat - 0.007},${l.point.lng + 0.01},${l.point.lat + 0.007}&layer=mapnik${l.pointApproximate ? "" : `&marker=${l.point.lat},${l.point.lng}`}`
     : null;
@@ -233,7 +233,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             {l.institutions.length && l.point ? (
               <ul className="space-y-1 text-sm text-ink-700">
                 {l.institutions.map((i) => (
-                  <li key={i.id} className="flex items-center gap-2"><GraduationCap className="size-4 text-ink-400" aria-hidden /> About {formatDistance(haversineM(l.point!, i))} from {i.name} (straight line, approximate)</li>
+                  <li key={i.id} className="flex items-center gap-2"><GraduationCap className="size-4 text-ink-500" aria-hidden /> About {formatDistance(haversineM(l.point!, i))} from {i.name} (straight line, approximate)</li>
                 ))}
               </ul>
             ) : null}
@@ -290,12 +290,12 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 <li className="flex items-center gap-2"><ShieldCheck className={landlord.identityVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Identity {landlord.identityVerified ? "verified by Homebase" : "not yet verified"}</li>
                 <li className="flex items-center gap-2"><ShieldCheck className={landlord.emailVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Email {landlord.emailVerified ? "confirmed" : "not confirmed"}</li>
                 <li className="flex items-center gap-2"><ShieldCheck className={landlord.phoneVerified ? "size-4 text-emerald-700" : "size-4 text-ink-300"} aria-hidden /> Phone {landlord.phoneVerified ? "confirmed" : "not confirmed"}</li>
-                <li className="flex items-center gap-2"><Home className="size-4 text-ink-400" aria-hidden /> {landlord.activeListings} active listing{landlord.activeListings === 1 ? "" : "s"}</li>
+                <li className="flex items-center gap-2"><Home className="size-4 text-ink-500" aria-hidden /> {landlord.activeListings} active listing{landlord.activeListings === 1 ? "" : "s"}</li>
               </ul>
             </div>
           ) : null}
           <div className="border-t border-cream-300 pt-6 text-sm">
-            <p className="flex items-center gap-2 font-bold text-ink-900">{verified ? <BadgeCheck className="size-4 text-emerald-700" aria-hidden /> : <Clock className="size-4 text-ink-400" aria-hidden />} {v.label}</p>
+            <p className="flex items-center gap-2 font-bold text-ink-900">{verified ? <BadgeCheck className="size-4 text-emerald-700" aria-hidden /> : <Clock className="size-4 text-ink-500" aria-hidden />} {v.label}</p>
             <p className="mt-1 text-ink-600">{v.description}</p>
             <ul className="mt-3 space-y-2">
               {l.checks.map((c) => (

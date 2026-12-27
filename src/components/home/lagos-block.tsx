@@ -55,7 +55,7 @@ function BreezeBlocks({ x, y, cols, rows, size = 26 }: { x: number; y: number; c
 
 export function LagosBlock(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 760 760" aria-hidden="true" focusable="false" {...props}>
+    <svg viewBox="0 0 760 760" overflow="visible" aria-hidden="true" focusable="false" {...props}>
       {/* The street behind */}
       <g className="lb-far" fill="#c4ddd7">
         <path d="M0 470h96v-92h70v-56h84v438H0z" />
@@ -112,9 +112,9 @@ export function LagosBlock(props: SVGProps<SVGSVGElement>) {
       })}
       <rect className="lb-rise" style={{ animationDelay: "340ms" }} x={X0 - 6} y={TOP - 12} width={BAY_W * 3 + 16} height={14} fill={SLAB} />
 
-      {/* Compound wall and gate */}
-      <rect x="0" y="690" width="760" height="70" fill="#155a50" />
-      <rect x="0" y="682" width="760" height="10" fill={SLAB} />
+      {/* Compound wall and gate. The wall runs on past the drawing to both edges of the page. */}
+      <rect x="-1600" y="690" width="4000" height="70" fill="#155a50" />
+      <rect x="-1600" y="682" width="4000" height="10" fill={SLAB} />
       <rect x="430" y="668" width="124" height="92" fill="#08332d" />
       <path d="M446 668v92M462 668v92M478 668v92M508 668v92M524 668v92M540 668v92" stroke="#2f7a6e" strokeWidth="3" />
       <path d="M492 668v92" stroke="#c4ddd7" strokeWidth="3" />
@@ -134,7 +134,7 @@ export function LagosBlock(props: SVGProps<SVGSVGElement>) {
         <circle cx="360" cy="742" r="13" fill="#04231f" /><circle cx="360" cy="742" r="5" fill="#c4ddd7" />
       </g>
       {/* Evening: the whole street darkens as the page scrolls */}
-      <rect className="lb-night" x="0" y="0" width="760" height="760" fill="#04231f" opacity="0" style={{ mixBlendMode: "multiply" }} />
+      <rect className="lb-night" x="-1600" y="-2000" width="4000" height="2760" fill="#04231f" opacity="0" pointerEvents="none" style={{ mixBlendMode: "multiply" }} />
     </svg>
   );
 }

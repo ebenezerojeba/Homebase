@@ -52,7 +52,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
                   {r.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={r.imageUrl} alt={r.title} loading="lazy" className="size-full object-cover" />
-                  ) : <div className="grid size-full place-items-center text-ink-400"><BedSingle className="size-8" aria-hidden /></div>}
+                  ) : <div className="grid size-full place-items-center text-ink-500"><BedSingle className="size-8" aria-hidden /></div>}
                 </div>
                 <div className="space-y-1 p-4">
                   <p className="tabular text-lg font-extrabold text-ink-900">{formatKobo(r.contributionKobo).replace(/\.00$/, "")}<span className="text-sm font-semibold text-ink-500">/{r.contributionPeriod === "monthly" ? "mo" : "yr"}</span></p>

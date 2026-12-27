@@ -115,22 +115,22 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
         <CardBody className="space-y-4">
           <form method="get" className="grid gap-2 sm:grid-cols-[1fr_180px_180px_180px_auto]">
             <input name="q" defaultValue={q.q ?? ""} placeholder="Title or neighbourhood" className="h-10 rounded-xl border border-cream-300 px-3 text-sm" />
-            <select name="status" defaultValue={q.status ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
+            <select name="status" aria-label="Status" defaultValue={q.status ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
               <option value="">Any status</option>
               {["draft", "pending_review", "published", "paused", "let", "expired", "suspended", "rejected", "removed"].map((x) => <option key={x} value={x}>{x.replace(/_/g, " ")}</option>)}
             </select>
-            <select name="lga" defaultValue={q.lga ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
+            <select name="lga" aria-label="LGA" defaultValue={q.lga ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
               <option value="">Any LGA</option>
               {LAGOS_LGAS.map((l) => <option key={l}>{l}</option>)}
             </select>
-            <select name="source" defaultValue={q.source ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
+            <select name="source" aria-label="Source" defaultValue={q.source ?? ""} className="h-10 rounded-xl border border-cream-300 bg-white px-2 text-sm">
               <option value="">Any source</option>
               {Object.entries(SOURCE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <button className={buttonClass("outline")}>Filter</button>
           </form>
           {list.items.length ? (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Table, scrolls sideways on small screens">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="text-xs text-ink-500">
                   <tr><th className="py-2">Listing</th><th>Landlord</th><th>Rent</th><th>Status</th><th>Checks</th><th>Confirmed</th></tr>

@@ -10,6 +10,7 @@ import { formatDate, toISODate } from "@/lib/dates";
 import { label } from "@/lib/nigeria";
 import { resolveTenantTenancy } from "@/lib/tenant-context";
 import { requirePageActor } from "@/server/auth/current";
+import { NoTenancy } from "@/components/tenant/no-tenancy";
 import { listReceipts } from "@/server/services/payments";
 
 export const metadata = { title: "Receipts and statements" };
@@ -17,7 +18,7 @@ export const metadata = { title: "Receipts and statements" };
 export default async function TenantReceiptsPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const actor = await requirePageActor("tenant");
   const { tenancy: t, all } = await resolveTenantTenancy(actor, (await searchParams).t);
-  if (!t) return <EmptyState title="No tenancy yet" />;
+  if (!t) return <NoTenancy title="Receipts and statements" description="Your receipts and statements will be here." />;
   const id = t._id.toString();
   const { items } = await listReceipts(actor, { tenancyId: id, page: 1, pageSize: 100 });
   const range = `from=${toISODate(t.startDate)}`;

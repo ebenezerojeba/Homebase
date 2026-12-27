@@ -54,7 +54,7 @@ export function ImportPanel({ showLandlordColumn }: { showLandlordColumn: boolea
         <span className="text-xs text-ink-500">CSV or Excel (.xlsx), first sheet, up to 500 rows and 2 MB.</span>
       </div>
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-cream-300 bg-white p-6 text-center hover:border-emerald-600">
-        <FileSpreadsheet className="size-8 text-ink-400" aria-hidden />
+        <FileSpreadsheet className="size-8 text-ink-500" aria-hidden />
         <span className="text-sm font-semibold text-ink-900">{file ? file.name : "Choose a spreadsheet"}</span>
         <input
           type="file"

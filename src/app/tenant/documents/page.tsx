@@ -1,10 +1,10 @@
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
 import { DocumentList } from "@/components/shared/documents";
 import { TenancySwitcher } from "@/components/tenant/tenancy-switcher";
 import { TenantDocUpload } from "@/components/tenant/doc-upload";
 import { resolveTenantTenancy } from "@/lib/tenant-context";
 import { requirePageActor } from "@/server/auth/current";
+import { NoTenancy } from "@/components/tenant/no-tenancy";
 import { listTenancyDocuments } from "@/server/services/assets";
 
 export const metadata = { title: "Documents" };
@@ -12,7 +12,7 @@ export const metadata = { title: "Documents" };
 export default async function TenantDocumentsPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const actor = await requirePageActor("tenant");
   const { tenancy: t, all } = await resolveTenantTenancy(actor, (await searchParams).t);
-  if (!t) return <EmptyState title="No tenancy yet" />;
+  if (!t) return <NoTenancy title="Documents" description="Your agreement and shared documents will be here." />;
   const id = t._id.toString();
   const docs = await listTenancyDocuments(actor, id);
   return (

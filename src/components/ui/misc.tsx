@@ -44,7 +44,7 @@ export function Pagination({ page, pageSize, total, hrefFor }: { page: number; p
 
 export function Table({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("-mx-5 overflow-x-auto", className)}>
+    <div className={cn("relative -mx-5 overflow-x-auto", className)} tabIndex={0} role="group" aria-label="Table, scrolls sideways on small screens">
       <table className="w-full min-w-[640px] border-collapse text-left text-sm">{children}</table>
     </div>
   );

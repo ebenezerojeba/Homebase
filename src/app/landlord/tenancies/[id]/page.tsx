@@ -122,7 +122,7 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
               <ul className="mt-2 space-y-1 text-sm text-ink-700">
                 {t.rentSchedule.map((r) => (
                   <li key={r._id.toString()} className="tabular">
-                    From {formatDate(r.effectiveFrom)}: {formatKobo(r.amountKobo)} {r.note ? <span className="text-ink-500">— {r.note}</span> : null} <span className="text-xs text-ink-400">(recorded {formatDateTime(r.recordedAt)})</span>
+                    From {formatDate(r.effectiveFrom)}: {formatKobo(r.amountKobo)} {r.note ? <span className="text-ink-500">— {r.note}</span> : null} <span className="text-xs text-ink-500">(recorded {formatDateTime(r.recordedAt)})</span>
                   </li>
                 ))}
               </ul>
@@ -284,7 +284,7 @@ export default async function LandlordTenancyPage({ params, searchParams }: { pa
                   <Td className="text-right"><Money kobo={c.amountKobo} /></Td>
                   <Td className="text-xs">
                     {c.allocations.length ? c.allocations.map((a, i) => (
-                      <span key={i} className={`block ${a.status === "reversed" ? "text-ink-400 line-through" : ""}`}>{formatKobo(a.amountKobo)}, {a.method?.replace("_", " ")}{a.reference ? `, ${a.reference}` : ""}</span>
+                      <span key={i} className={`block ${a.status === "reversed" ? "text-ink-500 line-through" : ""}`}>{formatKobo(a.amountKobo)}, {a.method?.replace("_", " ")}{a.reference ? `, ${a.reference}` : ""}</span>
                     )) : "—"}
                   </Td>
                   <Td className="text-right font-medium"><Money kobo={c.status === "cancelled" ? 0 : c.outstandingKobo} /></Td>

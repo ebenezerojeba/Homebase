@@ -29,10 +29,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
         <h1 className="text-4xl font-bold leading-none tracking-[-0.02em] text-ink-900 sm:text-5xl">Student housing</h1>
         <p className="mt-2 text-ink-600">Pick your campus to see homes nearby. Distances are approximate, measured in a straight line from the main campus.</p>
       </div>
-      <div className="flex flex-wrap gap-2" role="list" aria-label="Institutions">
+      <nav className="flex flex-wrap gap-2" aria-label="Institutions">
         {opts.institutions.map((i) => (
           <Link
-            role="listitem"
             key={i.slug}
             href={`/student?institution=${i.slug}`}
             aria-current={sp.institution === i.slug ? "page" : undefined}
@@ -42,7 +41,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
           </Link>
         ))}
         {!opts.institutions.length ? <p className="text-sm text-ink-600">Institutions haven&apos;t been added yet.</p> : null}
-      </div>
+      </nav>
       {sp.institution ? (
         <>
           <SearchFilters sp={sp} o={{ ...opts, action: "/student", hidden: { institution: sp.institution } }} />

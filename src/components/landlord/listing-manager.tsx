@@ -100,7 +100,7 @@ export function ListingPhotos({ listingId, images, floorPlans, captions, tags = 
             {floorPlans.map((p, i) => (
               <li key={p.id} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm ring-1 ring-cream-300">
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-emerald-700 hover:underline">Floor plan {i + 1}</a>
-                <button type="button" onClick={() => remove(p.id, true)} aria-label={`Delete floor plan ${i + 1}`} className="text-ink-400 hover:text-rose-700"><Trash2 className="size-4" /></button>
+                <button type="button" onClick={() => remove(p.id, true)} aria-label={`Delete floor plan ${i + 1}`} className="text-ink-500 hover:text-rose-700"><Trash2 className="size-4" /></button>
               </li>
             ))}
           </ul>
@@ -241,7 +241,7 @@ export function SlotManager({ listingId, slots }: { listingId: string; slots: { 
               <button
                 type="button"
                 aria-label="Remove time"
-                className="text-ink-400 hover:text-rose-700"
+                className="text-ink-500 hover:text-rose-700"
                 onClick={async () => {
                   if (s.booking && !window.confirm("Someone has booked this time. Removing it cancels their inspection and notifies them. Continue?")) return;
                   try {

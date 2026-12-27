@@ -63,7 +63,7 @@ export default async function CommuteAdminPage({ searchParams }: { searchParams:
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="stale" value="true" defaultChecked={sp.stale === "true"} className="size-4 accent-emerald-700" /> Stale only</label>
             <Button type="submit" size="md" variant="outline">Filter</Button>
           </form>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Table, scrolls sideways on small screens">
             <table className="w-full min-w-[820px] text-sm">
               <thead className="text-left text-xs text-ink-500">
                 <tr><th className="py-2">Route</th><th>Mode</th><th>Fare (₦) min / typ / max</th><th>Minutes</th><th>Peak</th><th>Source</th><th>Verified</th><th><span className="sr-only">Edit</span></th></tr>

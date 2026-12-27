@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   if (actor) redirect(homeFor(actor.role));
   return (
     <AuthCard title="Create your account" subtitle="Free for individual landlords and their tenants." footer={<>Already have an account? <Link href="/login" className="font-medium text-emerald-700 hover:underline">Sign in</Link></>}>
-      <Suspense>
+      <Suspense fallback={<div className="min-h-[38rem]" />}>
         <RegisterForm />
       </Suspense>
     </AuthCard>

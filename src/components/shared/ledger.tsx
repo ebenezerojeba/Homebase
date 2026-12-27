@@ -125,7 +125,7 @@ export function PaymentsTable({ payments, role, actions, showTenant }: { payment
                   {p.receiptId.status === "voided" ? " (voided)" : ""}
                 </Link>
               ) : (
-                <span className="text-ink-400">—</span>
+                <span className="text-ink-500">—</span>
               )}
             </Td>
             {actions ? <Td className="text-right">{actions(p)}</Td> : null}

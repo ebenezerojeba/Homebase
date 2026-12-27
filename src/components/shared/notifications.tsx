@@ -35,7 +35,7 @@ export function NotificationList({ items }: { items: NotificationItem[] }) {
                 {!n.readAt ? <span className="sr-only"> (unread)</span> : null}
               </p>
               <p className="mt-0.5 text-sm text-ink-600">{n.body}</p>
-              <p className="mt-1 text-xs text-ink-400">{new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(new Date(n.createdAt))}</p>
+              <p className="mt-1 text-xs text-ink-500">{new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(new Date(n.createdAt))}</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               {n.link ? (

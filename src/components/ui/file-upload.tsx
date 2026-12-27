@@ -156,7 +156,7 @@ export function FileUpload({ kind, tenancyId, propertyId, listingId, roomShareId
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
               <button
                 type="button"
-                className="text-ink-400 hover:text-rose-700"
+                className="text-ink-500 hover:text-rose-700"
                 aria-label={`Remove ${f.name}`}
                 onClick={() => {
                   const next = files.filter((x) => x.id !== f.id);

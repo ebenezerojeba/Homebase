@@ -57,7 +57,7 @@ export function InspectionDialog({ tenancyId }: { tenancyId: string }) {
                   <option value="damaged">Damaged</option>
                   <option value="missing">Missing</option>
                 </Select>
-                <button type="button" className="rounded-lg p-2 text-ink-400 hover:text-rose-700" aria-label={`Remove ${it.area}`} onClick={() => setItems((xs) => xs.filter((x) => x.key !== it.key))}>
+                <button type="button" className="rounded-lg p-2 text-ink-500 hover:text-rose-700" aria-label={`Remove ${it.area}`} onClick={() => setItems((xs) => xs.filter((x) => x.key !== it.key))}>
                   <Trash2 className="size-4" />
                 </button>
               </div>

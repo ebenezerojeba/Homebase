@@ -49,7 +49,7 @@ export function TakeOutMiddle() {
             <Person label="Agent" agent />
             <Person label="Landlord" />
           </div>
-          <div className="relative mt-3 h-40 border-b-2 border-ink-900">
+          <div className="relative mt-3 h-28 border-b-2 border-ink-900">
             {/* The year's rent goes to the landlord either way. */}
             <div className="absolute bottom-0 left-2/3 flex w-1/3 flex-wrap-reverse content-start justify-center gap-[3px] px-1">
               {Array.from({ length: RENT_BUNDLES }, (_, i) => <i key={i} className="bundle bg-emerald-700" />)}

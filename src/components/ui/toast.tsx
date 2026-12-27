@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {t.tone === "success" ? <CheckCircle2 className="mt-0.5 size-4 text-emerald-700" aria-hidden /> : <XCircle className="mt-0.5 size-4 text-rose-700" aria-hidden />}
             <p className="flex-1 text-ink-800">{t.message}</p>
-            <button onClick={() => dismiss(t.id)} className="text-ink-400 hover:text-ink-700" aria-label="Dismiss notification">
+            <button onClick={() => dismiss(t.id)} className="text-ink-500 hover:text-ink-700" aria-label="Dismiss notification">
               <X className="size-4" />
             </button>
           </m.div>

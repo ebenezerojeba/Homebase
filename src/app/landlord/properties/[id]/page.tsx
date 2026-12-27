@@ -59,7 +59,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
                       <Td className="font-medium">{u.unitNumber}</Td>
                       <Td>{label(u.unitType)}{u.bedrooms ? `, ${u.bedrooms} bed` : ""}</Td>
                       <Td>{u.status === "archived" ? <StatusBadge status="archived" /> : <StatusBadge status={u.occupancy} />}</Td>
-                      <Td>{t ? <Link href={`/landlord/tenancies/${t._id}`} className="text-emerald-700 hover:underline">{t.tenantName}</Link> : <span className="text-ink-400">—</span>}</Td>
+                      <Td>{t ? <Link href={`/landlord/tenancies/${t._id}`} className="text-emerald-700 hover:underline">{t.tenantName}</Link> : <span className="text-ink-500">—</span>}</Td>
                       <Td>{t?.nextDueDate ? formatDate(t.nextDueDate) : "—"}</Td>
                       <Td className="text-right">
                         <div className="flex justify-end gap-1">

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader, DescriptionList, PageHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/feedback";
 import { Money } from "@/components/ui/misc";
 import { ChargesTable } from "@/components/shared/ledger";
 import { TenancySwitcher } from "@/components/tenant/tenancy-switcher";
@@ -11,6 +10,7 @@ import { label } from "@/lib/nigeria";
 import { resolveTenantTenancy } from "@/lib/tenant-context";
 import { requirePageActor } from "@/server/auth/current";
 import { listCharges } from "@/server/services/ledger";
+import { NoTenancy } from "@/components/tenant/no-tenancy";
 import { listInspections } from "@/server/services/records";
 
 export const metadata = { title: "My tenancy" };
@@ -18,7 +18,7 @@ export const metadata = { title: "My tenancy" };
 export default async function TenantTenancyPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const actor = await requirePageActor("tenant");
   const { tenancy: t, all } = await resolveTenantTenancy(actor, (await searchParams).t);
-  if (!t) return <EmptyState title="No tenancy yet" description="Accept your landlord's invitation to see your tenancy here." />;
+  if (!t) return <NoTenancy title="My tenancy" description="Your agreed terms and inspections will be here." />;
   const id = t._id.toString();
   const [charges, inspections] = await Promise.all([listCharges(actor, id), listInspections(actor, id)]);
   return (
